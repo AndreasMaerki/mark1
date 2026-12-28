@@ -8,6 +8,19 @@ function applyTheme() {
 
 document.addEventListener('DOMContentLoaded', function () {
   applyTheme();
+
+  // Expanding ring on click
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.addEventListener('click', function (e) {
+      var ring = document.createElement('span');
+      ring.className = 'click-ring';
+      ring.style.left = e.clientX + 'px';
+      ring.style.top = e.clientY + 'px';
+      document.body.appendChild(ring);
+      setTimeout(function () { ring.remove(); }, 650);
+    });
+  }
+
   var toggle = document.querySelector('.theme-toggle');
   if (toggle) {
     toggle.addEventListener('click', function () {

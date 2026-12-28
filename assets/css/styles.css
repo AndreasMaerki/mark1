@@ -193,6 +193,8 @@ html.dark .logo .slash { text-shadow: 0 0 10px rgba(0, 229, 255, 0.7); }
 
 /* Hero */
 .hero {
+  position: relative;
+  overflow: hidden;
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   gap: 48px;
@@ -201,6 +203,18 @@ html.dark .logo .slash { text-shadow: 0 0 10px rgba(0, 229, 255, 0.7); }
   padding: 64px var(--pad);
   border-bottom: 1px solid var(--border);
 }
+.hero > div { position: relative; z-index: 1; }
+/* Animated circuit traces behind the hero content */
+.circuit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+.circuit polyline { animation: dash 3.5s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -36; } }
 .eyebrow {
   font-family: var(--font-head);
   font-size: 12px;
@@ -265,6 +279,56 @@ html.dark .hero h1 .accent {
   50% { top: 100%; }
 }
 .hero-photo img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+
+/* Perspective grid floor, fixed to the viewport behind the content */
+.grid-floor {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  height: 180px;
+  overflow: hidden;
+  perspective: 220px;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 35%, black 65%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 35%, black 65%, transparent);
+}
+.grid-floor-inner {
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  top: -40%;
+  height: 220%;
+  transform: rotateX(62deg);
+  transform-origin: top center;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 229, 255, 0.28) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.28) 0 1px, transparent 1px 48px);
+  animation: floorScroll 1.6s linear infinite;
+}
+html:not(.dark) .grid-floor-inner {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 144, 179, 0.35) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(0deg, rgba(0, 144, 179, 0.35) 0 1px, transparent 1px 48px);
+}
+@keyframes floorScroll { to { background-position: 0 48px, 0 48px; } }
+/* Click ring */
+.click-ring {
+  position: fixed;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--glow);
+  pointer-events: none;
+  animation: ringExpand 0.6s ease-out forwards;
+}
+@keyframes ringExpand {
+  from { transform: translate(-50%, -50%) scale(0.3); opacity: 0.9; }
+  to { transform: translate(-50%, -50%) scale(3); opacity: 0; }
+}
 
 /* Section headers */
 .section-head {
@@ -478,6 +542,6 @@ html.dark .card-art img {
   .card-art { height: 160px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-header::after, .hero-photo::after { animation: none; }
+  .site-header::after, .hero-photo::after, .circuit polyline, .grid-floor-inner { animation: none; }
   .project-card::after { transition: none; }
 }
