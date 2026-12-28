@@ -6,8 +6,103 @@ function applyTheme() {
   if (btn) btn.textContent = saved === 'light' ? 'DARK MODE' : 'LIGHT MODE';
 }
 
+// Perspective Grid: canvas behind the content, dark mode only.
+// Horizontals rush toward the viewer; one light cycle races along a grid line.
+function initTronGrid() {
+  var canvas = document.createElement('canvas');
+  canvas.className = 'tron-grid';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+  var ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var raf = 0, running = false, start = performance.now();
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function draw(now) {
+    var w = window.innerWidth, h = window.innerHeight;
+    var horizon = h * 0.42, cx = w / 2;
+    var t = (now - start) / 1000;
+    ctx.clearRect(0, 0, w, h);
+
+    var glow = ctx.createLinearGradient(0, horizon - 40, 0, horizon + 40);
+    glow.addColorStop(0, 'rgba(0, 229, 255, 0)');
+    glow.addColorStop(0.5, 'rgba(0, 229, 255, 0.18)');
+    glow.addColorStop(1, 'rgba(0, 229, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, horizon - 40, w, 80);
+
+    // Verticals from the horizon, fanning wide enough to exit the left/right edges
+    ctx.lineWidth = 1;
+    for (var i = -28; i <= 28; i++) {
+      var alpha = Math.max(0.03, 0.28 - Math.abs(i) * 0.008);
+      ctx.strokeStyle = 'rgba(0, 229, 255, ' + alpha + ')';
+      ctx.beginPath();
+      ctx.moveTo(cx + i * 6, horizon);
+      ctx.lineTo(cx + i * (w / 7.5), h);
+      ctx.stroke();
+    }
+
+    var rows = 14;
+    var offset = reduced ? 0 : (t * 0.55) % 1;
+    for (var k = 0; k < rows; k++) {
+      var z = (k + offset) / rows;
+      var y = horizon + (h - horizon) * Math.pow(z, 2.4);
+      ctx.strokeStyle = 'rgba(0, 229, 255, ' + (0.05 + z * 0.45) + ')';
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    if (!reduced) {
+      var bikeY = horizon + (h - horizon) * Math.pow(0.72, 2.4);
+      var bikeX = ((t * 0.35) % 1.3 - 0.15) * w;
+      var trail = ctx.createLinearGradient(bikeX - 140, 0, bikeX, 0);
+      trail.addColorStop(0, 'rgba(0, 229, 255, 0)');
+      trail.addColorStop(1, 'rgba(0, 229, 255, 0.9)');
+      ctx.strokeStyle = trail;
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = 'rgba(0, 229, 255, 0.9)';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(bikeX - 140, bikeY);
+      ctx.lineTo(bikeX, bikeY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  function loop(now) { draw(now); raf = requestAnimationFrame(loop); }
+  function startLoop() { if (running) return; running = true; start = performance.now(); raf = requestAnimationFrame(loop); }
+  function stopLoop() { running = false; cancelAnimationFrame(raf); }
+
+  function sync() {
+    if (document.documentElement.classList.contains('dark')) {
+      resize();
+      if (reduced) draw(performance.now()); else startLoop();
+    } else {
+      stopLoop();
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+  }
+
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', sync);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stopLoop(); else sync(); });
+  sync();
+}
+
 document.addEventListener('DOMContentLoaded', function () {
   applyTheme();
+  initTronGrid();
 
   // Expanding ring on click
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
