@@ -1,252 +1,145 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1"
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <meta
-      name="theme-color"
-      content="#000000"
-    />
-    <meta
-      name="msapplication-TileColor"
-      content="#110627"
-    />
-    <link
-      rel="icon"
-      href="/favicon.ico?v=2"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="32x32"
-      href="/favicon-32x32.png"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="16x16"
-      href="/favicon-16x16.png"
-    />
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      href="/apple-touch-icon.png"
-    />
-    <link
-      rel="mask-icon"
-      href="/icon.svg"
-      color="#0F172A"
-    />
-    <link
-      rel="manifest"
-      href="/manifest.json"
-    />
-    <title>Andreas Maerki | Senior iOS Developer & Swift Specialist</title>
-    
-    <!-- SEO Meta Tags -->
-    <meta name="description" content="Experienced iOS developer specializing in Swift, SwiftUI, and mobile app development. 10+ years of crafting exceptional iOS applications in Switzerland.">
-    <meta name="keywords" content="iOS Developer, Swift, SwiftUI, Mobile App Development, iOS Apps, iPhone Developer, Switzerland">
-    <meta name="author" content="Andreas Maerki">
-    <link rel="canonical" href="https://andreasmaerki.dev/">
-    
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://andreasmaerki.dev/">
-    <meta property="og:title" content="Andreas Maerki - Senior iOS Developer">
-    <meta property="og:description" content="Experienced iOS developer specializing in Swift, SwiftUI, and mobile app development. 10+ years of crafting exceptional iOS applications.">
-    <meta property="og:site_name" content="Andreas Maerki">
-    <meta property="og:image" content="https://andreasmaerki.dev/preview.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://andreasmaerki.dev/">
-    <meta property="twitter:title" content="Andreas Maerki - Senior iOS Developer">
-    <meta property="twitter:description" content="Experienced iOS developer specializing in Swift, SwiftUI, and mobile app development. 10+ years of crafting exceptional iOS applications.">
-    <meta property="twitter:image" content="https://andreasmaerki.dev/preview.png">
-    
-    <!-- Structured Data -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Person",
-      "name": "Andreas Maerki",
-      "jobTitle": "Senior iOS Developer",
-      "description": "Experienced iOS developer specializing in Swift, SwiftUI, and mobile app development with 10+ years of experience.",
-      "url": "https://andreasmaerki.dev",
-      "sameAs": [
-        "https://linkedin.com/in/andreasmaerki",
-        "https://github.com/andreasmaerki"
-      ],
-      "knowsAbout": [
-        "iOS Development",
-        "Swift Programming",
-        "SwiftUI",
-        "Mobile App Development",
-        "ARKit",
-        "Core Data",
-        "Firebase"
-      ],
-      "worksFor": {
-        "@type": "Organization",
-        "name": "Freelance iOS Developer"
-      },
-      "address": {
-        "@type": "PostalAddress",
-        "addressCountry": "CH"
-      }
-    }
-    </script>
-    
-    <!-- Immediate background styling to prevent white flash -->
-    <style>
-      html {
-        background: linear-gradient(-135deg, #c4bdff 10%, #c6c9ff 50%, #e2f5ff 100%);
-        font-family: system-ui, -apple-system, sans-serif;
-      }
-      
-      html.dark {
-        background: linear-gradient(-135deg, #2d1020 20%, #1f0f35 50%, #0d0420 100%);
-      }
-      
-      body {
-        margin: 0;
-        min-height: 100vh;
-        background: linear-gradient(30deg, #c5d1ffe6 33%, #c5d1ff00 66%),
-                    linear-gradient(-135deg, #c4bdff 10%, #c6c9ff 50%, #e2f5ff 100%);
-        background-attachment: fixed;
-        color: #1e293b;
-        transition: background-color 0.3s ease;
-      }
-      
-      html.dark body {
-        background: linear-gradient(30deg, #0d0420e6 10%, #0d042000 66%),
-                    linear-gradient(-135deg, #2d1020 20%, #1f0f35 50%, #001560 100%);
-        background-attachment: fixed;
-        color: #ffffff;
-      }
-      
-      #root {
-        min-height: 100vh;
-      }
-      
-      /* Initial preloader styles */
-      #initial-preloader {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 9999;
-        opacity: 1;
-        transition: opacity 0.3s ease;
-      }
-      
-      #initial-preloader.hidden {
-        opacity: 0;
-        pointer-events: none;
-      }
-      
-      .initial-spinner {
-        width: 48px;
-        height: 48px;
-        border: 4px solid #d1d5db;
-        border-top: 4px solid #a855f7;
-        border-radius: 50%;
-        animation: initialSpin 1s linear infinite;
-      }
-      
-      html.dark .initial-spinner {
-        border-color: #4b5563;
-        border-top-color: #c084fc;
-      }
-      
-      @keyframes initialSpin {
-        from { transform: rotate(0deg); }
-        to { transform: rotate(360deg); }
-      }
-
-      /* Firefox-specific: Disable fade-in animations */
-      html.firefox .animate-fade-in {
-        transition: none !important;
-        opacity: 1 !important;
-        transform: translateY(0) !important;
-      }
-      
-      html.firefox .animate-start .animate-fade-in {
-        transition: none !important;
-        opacity: 1 !important;
-        transform: translateY(0) !important;
-      }
-    </style>
-    
-    <!-- Dark mode and Firefox detection script -->
-    <script>
-      (function() {
-        // Dark mode detection
-        function checkDarkTheme() {
-          return (
-            localStorage.theme === 'dark' ||
-            (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)
-          )
-        }
-        
-        if (checkDarkTheme()) {
-          document.documentElement.classList.add('dark')
-        } else {
-          document.documentElement.classList.remove('dark')
-        }
-
-        // Firefox detection
-        if (navigator.userAgent.toLowerCase().includes('firefox')) {
-          document.documentElement.classList.add('firefox')
-        }
-      })()
-    </script>
-  </head>
-  <body>
-    <!-- Initial preloader that shows immediately -->
-    <div id="initial-preloader">
-      <div class="initial-spinner"></div>
-    </div>
-    
-    <div id="root"></div>
-    
-    <!-- Hide initial preloader once React loads -->
-    <script>
-      // Hide the initial preloader once React starts rendering
-      document.addEventListener('DOMContentLoaded', function() {
-        setTimeout(function() {
-          const preloader = document.getElementById('initial-preloader');
-          if (preloader) {
-            preloader.classList.add('hidden');
-            // Remove from DOM after transition
-            setTimeout(function() {
-              if (preloader.parentNode) {
-                preloader.parentNode.removeChild(preloader);
-              }
-            }, 300);
-          }
-        }, 100); // Small delay to ensure React has started
-      });
-    </script>
-    
-    <script
-      type="module"
-      src="/src/main.tsx"
-    ></script>
-  </body>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04070f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="mask-icon" href="/icon.svg" color="#0F172A">
+<link rel="manifest" href="/manifest.json">
+<title>Andreas Maerki - Senior iOS Developer | Swift &amp; SwiftUI Expert</title>
+<meta name="description" content="Experienced iOS developer specializing in Swift, SwiftUI, and mobile app development. 10+ years of crafting exceptional iOS applications.">
+<meta name="author" content="Andreas Maerki">
+<meta name="keywords" content="iOS Developer, Swift, SwiftUI, Mobile App Development, iOS Apps, iPhone Developer">
+<link rel="canonical" href="https://andreasmaerki.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://andreasmaerki.dev/">
+<meta property="og:title" content="Andreas Maerki - Senior iOS Developer | Swift &amp; SwiftUI Expert">
+<meta property="og:description" content="Experienced iOS developer specializing in Swift, SwiftUI, and mobile app development. 10+ years of crafting exceptional iOS applications.">
+<meta property="og:site_name" content="Andreas Maerki">
+<meta property="og:image" content="https://andreasmaerki.dev/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://andreasmaerki.dev/">
+<meta name="twitter:title" content="Andreas Maerki - Senior iOS Developer | Swift &amp; SwiftUI Expert">
+<meta name="twitter:description" content="Experienced iOS developer specializing in Swift, SwiftUI, and mobile app development. 10+ years of crafting exceptional iOS applications.">
+<meta name="twitter:image" content="https://andreasmaerki.dev/preview.png">
+<link rel="stylesheet" href="/assets/css/styles.css?v=6">
+<script>try{document.documentElement.classList.toggle('dark', localStorage.getItem('theme') !== 'light');}catch(e){}</script>
+<script src="/assets/js/script.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Andreas Maerki",
+  "jobTitle": "Senior iOS Developer",
+  "description": "Experienced iOS developer specializing in Swift, SwiftUI, and mobile app development with 10+ years of experience.",
+  "url": "https://andreasmaerki.dev",
+  "sameAs": ["https://linkedin.com/in/andreasmaerki", "https://github.com/andreasmaerki"],
+  "knowsAbout": ["iOS Development", "Swift Programming", "SwiftUI", "Mobile App Development", "ARKit", "Core Data", "Firebase"],
+  "worksFor": {"@type": "Organization", "name": "Freelance iOS Developer"},
+  "address": {"@type": "PostalAddress", "addressCountry": "CH"}
+}
+</script>
+</head>
+<body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="/">ANDREAS<span class="slash"> // </span>MAERKI</a>
+<nav class="main-nav" aria-label="Main"><ul><li><a href="/" aria-current="page">Home</a></li><li><a href="/projects">Projects</a></li><li><a href="/blog">Blog</a></li><li><a href="/about">About</a></li></ul></nav>
+<div class="header-actions"><button class="theme-toggle" type="button" aria-label="Toggle color theme">LIGHT MODE</button></div>
+</div></header>
+<main>
+<section class="wrap hero">
+<div>
+<p class="eyebrow">PORTFOLIO <span class="slash">//</span> iOS DEVELOPMENT</p>
+<h1>10+ YEARS CRAFTING <span class="accent">iOS APPLICATIONS</span></h1>
+<p class="role">Hey, I'm <strong>Andreas Maerki</strong> — Senior iOS Developer specializing in <strong>Swift &amp; SwiftUI</strong>.</p>
+<ul class="social-links">
+<li><a href="mailto:a.maerki@gmx.ch" target="_blank" rel="noreferrer">Mail</a></li>
+<li><a href="https://www.linkedin.com/in/andreas-maerki" target="_blank" rel="noreferrer">LinkedIn</a></li>
+<li><a href="https://github.com/andreasmaerki" target="_blank" rel="noreferrer">GitHub</a></li>
+<li><a href="https://youtube.com/@theRumbleChannel" target="_blank" rel="noreferrer">YouTube</a></li>
+</ul>
+</div>
+<div class="hero-photo"><img src="/assets/images/andreas-profile.png" alt="Portrait of Andreas Maerki"></div>
+</section>
+<section class="wrap">
+<div class="section-head"><h2>Featured Projects</h2><a class="more" href="/projects">View all projects →</a></div>
+<div class="project-grid">
+<article class="project-card" data-tech="SwiftUI|Swift|MapKit|CoreLocation|MVVM Architecture|@Observable|GoaBase API|Offline Mode" style="--card-accent: var(--accent)">
+<div class="card-top"><span class="dash">—</span><h3>TranceGuide</h3><span class="category">iOS Development</span></div>
+<div class="card-art"><img src="/assets/images/tranceguide.webp" alt="TranceGuide app icon" width="120" height="120" loading="lazy"></div>
+<p>Discover trance, psytrance, and goa events worldwide, powered by the GoaBase.net database. Browse events by location, date, and type, explore them on an interactive map with Look Around, and save favorites offline with My Festivals.</p>
+<div class="card-foot"><ul class="tech-list"><li>SwiftUI</li><li>Swift</li><li>MapKit</li><li>CoreLocation</li></ul><ul class="card-links"><li><a href="https://apps.apple.com/ch/app/tranceguide/id6749856786" target="_blank" rel="noreferrer">App Store</a></li><li><a href="/tranceguide/" target="_blank" rel="noreferrer">FAQ</a></li></ul></div>
+</article>
+<article class="project-card" data-tech="SwiftUI|Swift|Firebase|Gemini API|MVVM Architecture|@Observable|Vision Framework|AVFoundation|StoreKit|Firebase Functions" style="--card-accent: var(--accent-2)">
+<div class="card-top"><span class="dash">—</span><h3>NeuraPoster</h3><span class="category">iOS Development</span></div>
+<div class="card-art"><img src="/assets/images/neuraposter.webp" alt="NeuraPoster app icon" width="120" height="120" loading="lazy"></div>
+<p>AI caption generator for iPhone that turns photos into ready-to-post social media captions and hashtags. Photos are analyzed with Gemini 2.5 Flash and Apple Vision, with creator-style post profiles to set the voice. Caption history stays local on the device — no photo storage on the server. Developed in Switzerland.</p>
+<div class="card-foot"><ul class="tech-list"><li>SwiftUI</li><li>Swift</li><li>Firebase</li><li>Gemini API</li></ul><ul class="card-links"><li><a href="https://apps.apple.com/ch/app/neuraposter/id6755492998" target="_blank" rel="noreferrer">App Store</a></li></ul></div>
+</article>
+<article class="project-card" data-tech="SwiftUI|Swift|REST API|Firebase|MVVM Architecture|Combine|Swift Concurrency|Push Notifications|Core Location" style="--card-accent: var(--accent-3)">
+<div class="card-top"><span class="dash">—</span><h3>k kiosk App</h3><span class="category">iOS Development</span></div>
+<div class="card-art"><img src="/assets/images/kkiosk.webp" alt="k kiosk App app icon" width="120" height="120" loading="lazy"></div>
+<p>Swiss retail loyalty app with stamp cards, coupons, and rewards system. Features include digital stamp collection, push notifications for offers, and seamless QR code redemption. Ranked #73 in Shopping category with 4.4★ rating.</p>
+<div class="card-foot"><ul class="tech-list"><li>SwiftUI</li><li>Swift</li><li>REST API</li><li>Firebase</li></ul><ul class="card-links"><li><a href="https://apps.apple.com/ch/app/k-kiosk/id1215644802?l=en-GB" target="_blank" rel="noreferrer">App Store</a></li></ul></div>
+</article>
+<article class="project-card" data-tech="SwiftUI|Swift|REST API|Firebase|MVVM Architecture|Combine|Swift Concurrency|Apple Pay|Core Location|Push Notifications" style="--card-accent: var(--accent-4)">
+<div class="card-top"><span class="dash">—</span><h3>Brezelkönig App</h3><span class="category">iOS Development</span></div>
+<div class="card-art"><img src="/assets/images/brezelkoenig.webp" alt="Brezelkönig App app icon" width="120" height="120" loading="lazy"></div>
+<p>Loyalty and payment app for Switzerland&#x27;s leading pretzel chain. Features crown collection system, tier-based rewards (Bronze/Silver/Gold), integrated payments, and store locator. Ranked #14 in Food &amp; Drink with 4.2★ rating.</p>
+<div class="card-foot"><ul class="tech-list"><li>SwiftUI</li><li>Swift</li><li>REST API</li><li>Firebase</li></ul><ul class="card-links"><li><a href="https://apps.apple.com/ch/app/brezelk%C3%B6nig/id1526693066?l=en-GB" target="_blank" rel="noreferrer">App Store</a></li></ul></div>
+</article>
+<article class="project-card" data-tech="SwiftUI|Swift|REST API|Firebase|MVVM Architecture|Combine|Swift Concurrency|AVFoundation|Push Notifications|Core Location" style="--card-accent: var(--accent-5)">
+<div class="card-top"><span class="dash">—</span><h3>avec 24/7: Scan &amp; Pay</h3><span class="category">iOS Development</span></div>
+<div class="card-art"><img src="/assets/images/avec.webp" alt="avec 24/7: Scan &amp; Pay app icon" width="120" height="120" loading="lazy"></div>
+<p>Autonomous shopping app enabling 24/7 retail experiences. Features QR code entry, barcode scanning, and integrated payments for unmanned stores. Revolutionary retail technology with 4.5★ rating from 839+ reviews.</p>
+<div class="card-foot"><ul class="tech-list"><li>SwiftUI</li><li>Swift</li><li>REST API</li><li>Firebase</li></ul><ul class="card-links"><li><a href="https://apps.apple.com/ch/app/avec-24-7-scan-pay/id1454000074?l=en-GB" target="_blank" rel="noreferrer">App Store</a></li></ul></div>
+</article>
+<article class="project-card" data-tech="Objective-C|UIKit|REST API|Firebase|iBeacon|Bluetooth|Core Location|Push Notifications|Machine Learning" style="--card-accent: var(--accent)">
+<div class="card-top"><span class="dash">—</span><h3>BLINQ Dating App</h3><span class="category">iOS Development</span></div>
+<div class="card-art"><img src="/assets/images/blinq.webp" alt="BLINQ Dating App app icon" width="120" height="120" loading="lazy"></div>
+<p>Swiss dating app that competed with Tinder, featuring innovative location-based matching and the famous "How Hot" AI feature developed with ETH. Used iBeacon technology for proximity notifications when users were in the same venue. Featured in <a href="https://www.washingtonpost.com" target="_blank" rel="noreferrer">Washington Post</a> for its AI attractiveness rating system.</p>
+<div class="card-foot"><ul class="tech-list"><li>Objective-C</li><li>UIKit</li><li>REST API</li><li>Firebase</li></ul></div>
+</article>
+<article class="project-card" data-tech="Objective-C|Swift|Bluetooth|Location Services|Core Location|iBeacon" style="--card-accent: var(--accent-2)">
+<div class="card-top"><span class="dash">—</span><h3>Location &amp; Beacon SDK</h3><span class="category">SDK Development</span></div>
+<div class="card-art"><span class="initials">LB</span></div>
+<p>Proprietary SDK for collecting geo and Bluetooth beacon data, developed during my time at <a href="https://blinq.ch" target="_blank" rel="noreferrer">BLINQ AG</a>. Enables precise indoor positioning and proximity-based features for retail applications. Technology later sold to outdoor advertising company APG for location-based advertising.</p>
+<div class="card-foot"><ul class="tech-list"><li>Objective-C</li><li>Swift</li><li>Bluetooth</li></ul></div>
+</article>
+<article class="project-card" data-tech="Objective-C|Swift|UIKit|REST API|Core Data|Push Notifications" style="--card-accent: var(--accent-3)">
+<div class="card-top"><span class="dash">—</span><h3>News &amp; Product Showcase Apps</h3><span class="category">iOS Development</span></div>
+<div class="card-art"><span class="initials">NP</span></div>
+<p>Portfolio of iOS applications developed at <a href="https://goldbach.com" target="_blank" rel="noreferrer">Goldbach Interactive</a> including all AZ Medien newspaper titles, B2B applications for Swisscom and Hyundai. Features complex REST API integrations, news consumption, product presentation, and sales functionality with modern iOS UI patterns.</p>
+<div class="card-foot"><ul class="tech-list"><li>Objective-C</li><li>Swift</li><li>UIKit</li></ul></div>
+</article>
+<article class="project-card" data-tech="SwiftUI|SwiftData|Swift|MVVM Architecture|Calendar Kit" style="--card-accent: var(--accent-4)">
+<div class="card-top"><span class="dash">—</span><h3>WorkPulse</h3><span class="category">macOS Development</span></div>
+<div class="card-art"><span class="initials">W</span></div>
+<p>macOS time tracking application built with SwiftUI and SwiftData. Features multiple simultaneous activity tracking, calendar views, dashboard analytics, and color-coded activities. Includes AI coding agent experimentation for modern development workflows.</p>
+<div class="card-foot"><ul class="tech-list"><li>SwiftUI</li><li>SwiftData</li><li>Swift</li></ul><ul class="card-links"><li><a href="https://github.com/andreasmaerki/WorkPulse" target="_blank" rel="noreferrer">Source code</a></li></ul></div>
+</article>
+</div>
+</section>
+</main>
+<footer class="site-footer"><div class="wrap">
+<a class="logo" href="/">ANDREAS<span class="slash"> // </span>MAERKI</a>
+<ul class="social-links">
+<li><a href="mailto:a.maerki@gmx.ch" target="_blank" rel="noreferrer">Mail</a></li>
+<li><a href="https://www.linkedin.com/in/andreas-maerki" target="_blank" rel="noreferrer">LinkedIn</a></li>
+<li><a href="https://github.com/andreasmaerki" target="_blank" rel="noreferrer">GitHub</a></li>
+<li><a href="https://youtube.com/@theRumbleChannel" target="_blank" rel="noreferrer">YouTube</a></li>
+</ul>
+<p class="copyright">&copy; <span id="year">2026</span> Andreas Maerki. All rights reserved.</p>
+</div></footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
 </html>

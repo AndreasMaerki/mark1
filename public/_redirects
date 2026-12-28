@@ -1,4 +1,0 @@
-http://mark1.netlify.app/* http://andreasmaerki.dev/:splat 301
-https://mark1.netlify.app/* https://andreasmaerki.dev/:splat 301
-
-/* /index.html 200

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04070f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="mask-icon" href="/icon.svg" color="#0F172A">
+<link rel="manifest" href="/manifest.json">
+<title>ARGeoTracking: Bridging GPS and AR Coordinates | Andreas Maerki</title>
+<meta name="description" content="A deep dive into the sophisticated engineering required to accurately translate GPS coordinates into AR world space coordinates, exploring the challenges of sensor fusion and coordinate system transformations.">
+<meta name="author" content="Andreas Maerki">
+<link rel="canonical" href="https://andreasmaerki.dev/blog/argeotracking-analysis">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://andreasmaerki.dev/blog/argeotracking-analysis">
+<meta property="og:title" content="ARGeoTracking: Bridging GPS and AR Coordinates | Andreas Maerki">
+<meta property="og:description" content="A deep dive into the sophisticated engineering required to accurately translate GPS coordinates into AR world space coordinates, exploring the challenges of sensor fusion and coordinate system transformations.">
+<meta property="og:site_name" content="Andreas Maerki">
+<meta property="og:image" content="https://andreasmaerki.dev/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://andreasmaerki.dev/blog/argeotracking-analysis">
+<meta name="twitter:title" content="ARGeoTracking: Bridging GPS and AR Coordinates | Andreas Maerki">
+<meta name="twitter:description" content="A deep dive into the sophisticated engineering required to accurately translate GPS coordinates into AR world space coordinates, exploring the challenges of sensor fusion and coordinate system transformations.">
+<meta name="twitter:image" content="https://andreasmaerki.dev/preview.png">
+<link rel="stylesheet" href="/assets/css/styles.css?v=6">
+<script>try{document.documentElement.classList.toggle('dark', localStorage.getItem('theme') !== 'light');}catch(e){}</script>
+<script src="/assets/js/script.js" defer></script>
+
+</head>
+<body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="/">ANDREAS<span class="slash"> // </span>MAERKI</a>
+<nav class="main-nav" aria-label="Main"><ul><li><a href="/">Home</a></li><li><a href="/projects">Projects</a></li><li><a href="/blog" aria-current="page">Blog</a></li><li><a href="/about">About</a></li></ul></nav>
+<div class="header-actions"><button class="theme-toggle" type="button" aria-label="Toggle color theme">LIGHT MODE</button></div>
+</div></header>
+<main>
+<section class="wrap"><div class="page-head"><p class="eyebrow">BLOG <span class="slash">//</span> iOS DEVELOPMENT</p></div>
+<p class="post-meta">June 04, 2025 • 8 min read</p>
+<article class="prose"><h1 id="building-argeotracking-bridging-real-world-coordinates-with-augmented-reality">Building ARGeoTracking: Bridging Real World Coordinates with Augmented Reality</h1>
+<p>Recently, I had the opportunity to analyze a fascinating iOS project that demonstrates the intricate challenge of combining augmented reality with real-world geographical coordinates. The ARGeoTracking app represents a sophisticated solution to one of AR development’s most complex problems: accurately placing virtual objects in AR space based on their real-world GPS coordinates.</p>
+<h2 id="the-core-challenge">The Core Challenge</h2>
+<p>At its heart, ARGeoTracking tackles a fundamental problem in location-based AR applications: <strong>How do you accurately translate GPS coordinates into AR world space coordinates?</strong> This seemingly simple question opens up a world of technical complexity involving multiple coordinate systems, sensor fusion, and real-world precision limitations.</p>
+<p>The app demonstrates this by placing location markers for Swiss cities (Zurich and Basel) in the AR environment, positioned relative to the user’s current location and orientation.</p>
+<h2 id="architecture-overview">Architecture Overview</h2>
+<p>The project follows a clean, modular SwiftUI architecture with several key components:</p>
+<ul>
+<li><strong>LocationManager</strong>: Handles GPS positioning and compass heading stabilization</li>
+<li><strong>CustomARView</strong>: Manages ARKit integration and coordinate transformations<br />
+</li>
+<li><strong>ARLocation</strong>: Data model representing geographical locations in AR space</li>
+<li><strong>UI Components</strong>: Progress indicators and debug overlays for user feedback</li>
+</ul>
+<h2 id="the-compass-stabilization-innovation">The Compass Stabilization Innovation</h2>
+<p>One of the most sophisticated aspects of this implementation is the <strong>heading stabilization system</strong>. Rather than using raw compass readings, which can be notoriously unstable, the app implements a multi-sample averaging system:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode swift"><code class="sourceCode swift"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="kw">func</span> <span class="fu">calculateStableCircularMean</span><span class="op">(</span><span class="va">headings</span><span class="op">:</span> [<span class="dt">Double</span>]<span class="op">)</span> -&gt; <span class="fu">Double</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> <span class="va">sinSum</span> <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> <span class="va">cosSum</span> <span class="op">=</span> <span class="fl">0.0</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> heading <span class="cf">in</span> headings <span class="op">{</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="va">radians</span> <span class="op">=</span> heading <span class="op">*</span> <span class="op">.</span>pi <span class="op">/</span> <span class="fl">180.0</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        sinSum <span class="op">+=</span> sin<span class="op">(</span>radians<span class="op">)</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        cosSum <span class="op">+=</span> cos<span class="op">(</span>radians<span class="op">)</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="va">meanRadians</span> <span class="op">=</span> atan2<span class="op">(</span>sinSum <span class="op">/</span> Double<span class="op">(</span>headings<span class="op">.</span>count<span class="op">),</span> cosSum <span class="op">/</span> Double<span class="op">(</span>headings<span class="op">.</span>count<span class="op">))</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ... normalize to 0-360 range</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>This approach uses <strong>circular statistics</strong> to handle the unique challenge of compass bearings - where 359° and 1° are actually very close, not 358° apart. The system:</p>
+<ol type="1">
+<li>Collects 10-15 heading samples</li>
+<li>Calculates a circular mean using trigonometric functions</li>
+<li>Measures stability using circular standard deviation</li>
+<li>Only proceeds when heading variation is below 15° threshold</li>
+</ol>
+<h2 id="coordinate-system-transformations">Coordinate System Transformations</h2>
+<p>The heart of the system lies in converting geographical coordinates to AR space coordinates. This involves several complex transformations:</p>
+<h3 id="great-circle-bearing-calculation">1. Great Circle Bearing Calculation</h3>
+<div class="sourceCode" id="cb2"><pre class="sourceCode swift"><code class="sourceCode swift"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="va">dLon</span> <span class="op">=</span> lon2 <span class="op">-</span> lon1</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="va">y</span> <span class="op">=</span> sin<span class="op">(</span>dLon<span class="op">)</span> <span class="op">*</span> cos<span class="op">(</span>lat2<span class="op">)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="va">x</span> <span class="op">=</span> cos<span class="op">(</span>lat1<span class="op">)</span> <span class="op">*</span> sin<span class="op">(</span>lat2<span class="op">)</span> <span class="op">-</span> sin<span class="op">(</span>lat1<span class="op">)</span> <span class="op">*</span> cos<span class="op">(</span>lat2<span class="op">)</span> <span class="op">*</span> cos<span class="op">(</span>dLon<span class="op">)</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="va">bearing</span> <span class="op">=</span> atan2<span class="op">(</span>y<span class="op">,</span> x<span class="op">)</span></span></code></pre></div>
+<h3 id="ar-space-transformation">2. AR Space Transformation</h3>
+<div class="sourceCode" id="cb3"><pre class="sourceCode swift"><code class="sourceCode swift"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="va">adjustedBearing</span> <span class="op">=</span> Float<span class="op">(</span>bearing <span class="op">-</span> <span class="op">(</span>phoneTrueHeading<span class="op">.</span>toRadians<span class="op">()))</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="va">xPosition</span> <span class="op">=</span> distance <span class="op">*</span> sin<span class="op">(</span>adjustedBearing<span class="op">)</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="va">zPosition</span> <span class="op">=</span> <span class="op">-</span>distance <span class="op">*</span> cos<span class="op">(</span>adjustedBearing<span class="op">)</span> <span class="co">// Negative for AR coordinate system</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="va">yPosition</span> <span class="op">=</span> Float<span class="op">(</span>targetLocation<span class="op">.</span>altitude <span class="op">-</span> phoneLocation<span class="op">.</span>altitude<span class="op">)</span></span></code></pre></div>
+<p>The implementation elegantly handles several coordinate system quirks: - <strong>Earth’s curvature</strong> through great circle calculations - <strong>Magnetic declination</strong> by preferring true heading over magnetic heading - <strong>AR coordinate conventions</strong> (negative Z for forward direction) - <strong>Altitude differences</strong> for 3D positioning</p>
+<h2 id="technical-challenges-identified">Technical Challenges Identified</h2>
+<p>Based on my analysis, the developers likely faced several significant challenges:</p>
+<h3 id="gps-accuracy-limitations">1. <strong>GPS Accuracy Limitations</strong></h3>
+<p>GPS accuracy can vary from 3-5 meters in ideal conditions to 10+ meters in urban environments. The app addresses this by: - Using <code>kCLLocationAccuracyBest</code> for maximum precision - Implementing location change detection (10m threshold) that triggers heading recalibration - Fixed distance positioning (100m) to minimize distance calculation errors</p>
+<h3 id="compass-instability">2. <strong>Compass Instability</strong></h3>
+<p>Mobile device compasses are affected by magnetic interference, device orientation, and environmental factors. The solution: - Multi-sample averaging with circular statistics - Stability thresholds and quality indicators - Compass calibration detection and recovery mechanisms - Real-time quality feedback to users</p>
+<h3 id="coordinate-system-complexity">3. <strong>Coordinate System Complexity</strong></h3>
+<p>Converting between geographical, magnetic, and AR coordinate systems requires handling: - Magnetic declination variations by location - True vs. magnetic heading calculations<br />
+- AR world space coordinate conventions - Earth’s curvature for long-distance calculations</p>
+<h3 id="user-experience-challenges">4. <strong>User Experience Challenges</strong></h3>
+<p>AR applications need to provide clear feedback about system state: - Progress indicators for heading stabilization - Quality meters for compass accuracy - Debug overlays for troubleshooting - Graceful error handling and recovery</p>
+<h2 id="innovative-solutions">Innovative Solutions</h2>
+<p>The implementation showcases several innovative approaches:</p>
+<h3 id="asyncawait-for-sensor-coordination"><strong>Async/Await for Sensor Coordination</strong></h3>
+<div class="sourceCode" id="cb4"><pre class="sourceCode swift"><code class="sourceCode swift"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">func</span> <span class="fu">placeLocationMarkerWithStableHeading</span><span class="op">()</span> <span class="fu">async</span> <span class="op">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="va">stableHeading</span> <span class="op">=</span> <span class="cf">try</span> <span class="cf">await</span> locationManager<span class="op">.</span>getStableHeading<span class="op">()</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Place markers only after heading is stable</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Using modern Swift concurrency patterns to coordinate between location and heading acquisition creates a more reliable and user-friendly experience.</p>
+<h3 id="billboard-components-for-ar-text"><strong>Billboard Components for AR Text</strong></h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode swift"><code class="sourceCode swift"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>locationMarker<span class="op">.</span>components<span class="op">.</span><span class="kw">set</span><span class="op">(</span>BillboardComponent<span class="op">())</span></span></code></pre></div>
+<p>Ensuring location labels always face the camera regardless of user movement - a crucial UX detail for AR readability.</p>
+<h3 id="fixed-distance-positioning"><strong>Fixed Distance Positioning</strong></h3>
+<p>Rather than trying to accurately represent real distances (which would put Zurich 100+ km away), the app normalizes all markers to 100m distance. This keeps objects visible and interactable while maintaining relative directional accuracy.</p>
+<h2 id="performance-considerations">Performance Considerations</h2>
+<p>The implementation shows thoughtful performance optimization:</p>
+<ul>
+<li><strong>Lazy initialization</strong> of UI components</li>
+<li><strong>Fixed distance rendering</strong> to avoid extreme far-field calculations<br />
+</li>
+<li><strong>Efficient text mesh generation</strong> with proper bounds calculation</li>
+<li><strong>Minimal AR session configuration</strong> (horizontal plane detection only)</li>
+</ul>
+<h2 id="real-world-applications">Real-World Applications</h2>
+<p>This technology foundation could power numerous applications:</p>
+<ul>
+<li><strong>Tourism apps</strong> showing nearby points of interest</li>
+<li><strong>Navigation assistance</strong> with AR waypoint overlays</li>
+<li><strong>Social location sharing</strong> with AR friend indicators</li>
+<li><strong>Industrial applications</strong> for equipment or hazard marking</li>
+<li><strong>Educational tools</strong> for geographical or historical context</li>
+</ul>
+<h2 id="conclusion">Conclusion</h2>
+<p>The ARGeoTracking project demonstrates the sophisticated engineering required to bridge the gap between our physical world and augmented reality experiences. While the core concept seems straightforward, the implementation reveals layers of complexity around sensor fusion, coordinate transformations, and user experience design.</p>
+<p>The app’s approach to compass stabilization through circular statistics, its thoughtful handling of coordinate system transformations, and its focus on providing clear user feedback create a robust foundation for location-based AR applications.</p>
+<p>For iOS developers venturing into AR and location services, this project provides an excellent reference for handling the intricate details that make the difference between a prototype and a production-ready application.</p>
+<p><em>What challenges do you think were the most difficult to solve in this implementation? Have you worked with similar coordinate transformation problems in your projects?</em></p>
+<hr />
+<p><em>This analysis is based on examining the ARGeoTracking project codebase, which demonstrates advanced techniques in CoreLocation, ARKit, and RealityKit integration.</em></p></article></section>
+</main>
+<footer class="site-footer"><div class="wrap">
+<a class="logo" href="/">ANDREAS<span class="slash"> // </span>MAERKI</a>
+<ul class="social-links">
+<li><a href="mailto:a.maerki@gmx.ch" target="_blank" rel="noreferrer">Mail</a></li>
+<li><a href="https://www.linkedin.com/in/andreas-maerki" target="_blank" rel="noreferrer">LinkedIn</a></li>
+<li><a href="https://github.com/andreasmaerki" target="_blank" rel="noreferrer">GitHub</a></li>
+<li><a href="https://youtube.com/@theRumbleChannel" target="_blank" rel="noreferrer">YouTube</a></li>
+</ul>
+<p class="copyright">&copy; <span id="year">2026</span> Andreas Maerki. All rights reserved.</p>
+</div></footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>

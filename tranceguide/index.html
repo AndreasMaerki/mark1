@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04070f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="mask-icon" href="/icon.svg" color="#0F172A">
+<link rel="manifest" href="/manifest.json">
+<title>TranceGuide FAQ</title>
+<meta name="description" content="Frequently Asked Questions for the TranceGuide iOS app.">
+<meta name="author" content="Andreas Maerki">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://andreasmaerki.dev/">
+<meta property="og:title" content="TranceGuide FAQ">
+<meta property="og:description" content="Frequently Asked Questions for the TranceGuide iOS app.">
+<meta property="og:site_name" content="Andreas Maerki">
+<meta property="og:image" content="https://andreasmaerki.dev/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://andreasmaerki.dev/">
+<meta name="twitter:title" content="TranceGuide FAQ">
+<meta name="twitter:description" content="Frequently Asked Questions for the TranceGuide iOS app.">
+<meta name="twitter:image" content="https://andreasmaerki.dev/preview.png">
+<link rel="stylesheet" href="/assets/css/styles.css?v=6">
+<script>try{document.documentElement.classList.toggle('dark', localStorage.getItem('theme') !== 'light');}catch(e){}</script>
+<script src="/assets/js/script.js" defer></script>
+
+</head>
+<body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="/">ANDREAS<span class="slash"> // </span>MAERKI</a>
+<nav class="main-nav" aria-label="Main"><ul><li><a href="/" aria-current="page">Home</a></li><li><a href="/projects">Projects</a></li><li><a href="/blog">Blog</a></li><li><a href="/about">About</a></li></ul></nav>
+<div class="header-actions"><button class="theme-toggle" type="button" aria-label="Toggle color theme">LIGHT MODE</button></div>
+</div></header>
+<main>
+<section class="wrap"><div class="page-head"><p class="eyebrow">TRANCEGUIDE <span class="slash">//</span> FAQ</p></div><article class="prose"><h3 id="tranceguide-faq">TranceGuide FAQ</h3>
+<h4 id="what-is-tranceguide">What is TranceGuide?</h4>
+<ul>
+<li><strong>TranceGuide</strong> is an iOS app (SwiftUI, MVVM) that helps you discover trance/psytrance/goa events worldwide.</li>
+</ul>
+<h4 id="where-does-the-data-come-from">Where does the data come from?</h4>
+<ul>
+<li>Events are fetched read-only from the GoaBase API. TranceGuide is independent and not affiliated with GoaBase. Learn more at <a href="https://www.goabase.net">GoaBase</a>.</li>
+</ul>
+<h4 id="which-platforms-are-supported">Which platforms are supported?</h4>
+<ul>
+<li><strong>iOS</strong> for the initial release. Android may follow later.</li>
+</ul>
+<h4 id="do-i-need-an-account">Do I need an account?</h4>
+<ul>
+<li><strong>No.</strong> There is no sign-up or login.</li>
+</ul>
+<h4 id="is-my-location-required">Is my location required?</h4>
+<ul>
+<li><strong>No.</strong> Location is optional and used only to search nearby events when you enable the “Around me” filter.</li>
+</ul>
+<h4 id="how-is-my-location-used-and-stored">How is my location used and stored?</h4>
+<ul>
+<li>Your coordinates are used to fetch relevant nearby results from GoaBase. No personal data is transmitted.</li>
+<li>Only a preference flag (whether you like location-based filtering) is saved in <code>UserDefaults</code>.</li>
+<li>Coordinates themselves are not persisted.</li>
+</ul>
+<h4 id="how-do-i-enable-events-around-me">How do I enable “events around me”?</h4>
+<ul>
+<li>Open the filter sheet and toggle <strong>Around me</strong>. If prompted, grant “While Using the App” location access. You can set the search radius there.</li>
+</ul>
+<h4 id="what-permissions-does-the-app-request">What permissions does the app request?</h4>
+<ul>
+<li><strong>Location (When In Use)</strong> for the optional nearby events feature.</li>
+</ul>
+<h4 id="can-i-change-the-theme">Can I change the theme?</h4>
+<ul>
+<li><p><strong>Yes.</strong> Settings → Theme lets you choose:</p>
+<ul>
+<li><strong>Standard</strong>: follows system light/dark with system colors</li>
+<li><strong>Goa</strong>: dark, neon-accented theme with neumorphic styling</li>
+</ul></li>
+</ul>
+<h4 id="how-do-i-refresh-the-event-list">How do I refresh the event list?</h4>
+<ul>
+<li>Pull down on the Events list. This clears caches and fetches fresh data.</li>
+</ul>
+<h4 id="how-current-is-the-data">How current is the data?</h4>
+<ul>
+<li>Data is fetched from GoaBase on demand. Responses are cached briefly to improve performance and cleared on app start and when you pull-to-refresh. Images are cached with size limits.</li>
+</ul>
+<h4 id="does-it-work-offline">Does it work offline?</h4>
+<ul>
+<li>Limited. Some cached images may remain, but a connection is recommended for event data.</li>
+</ul>
+<h4 id="what-map-features-are-included">What map features are included?</h4>
+<ul>
+<li>Map with event annotations, user location indicator, and controls (compass, scale, pitch). Nearby events are grouped to reduce clutter.</li>
+</ul>
+<p>Note: At times, multiple events may appear stacked. This can occur when they share the same venue location or when organizers provide only approximate coordinates (for example, a city or municipality center such as Zürich) rather than the exact venue address.</p>
+<h4 id="what-do-the-map-icons-mean">What do the map icons mean?</h4>
+<ul>
+<li>Icons reflect event types (e.g., outdoor/festival vs. indoor/club) to help distinguish events at a glance.</li>
+</ul>
+<h4 id="how-do-i-view-event-details">How do I view event details?</h4>
+<ul>
+<li>Tap an event in the list or on the map for dates, venue, organizer, images, and a link to its GoaBase page.</li>
+</ul>
+<h4 id="why-do-i-see-a-warning-before-opening-links">Why do I see a warning before opening links?</h4>
+<ul>
+<li>For safety. External links open outside the app and TranceGuide doesn’t control external content.</li>
+</ul>
+<h4 id="what-if-event-information-seems-wrong-or-outdated">What if event information seems wrong or outdated?</h4>
+<ul>
+<li>GoaBase data is community-sourced. Always verify details with official event sources. Consider reporting corrections directly on GoaBase.</li>
+</ul>
+<h4 id="how-are-errors-and-empty-states-handled">How are errors and empty states handled?</h4>
+<ul>
+<li>The app shows clear overlays for loading, no results, no events, and errors, with actions to adjust filters or refresh.</li>
+</ul>
+<h4 id="what-data-does-tranceguide-collect">What data does TranceGuide collect?</h4>
+<ul>
+<li>No analytics or tracking in the codebase. Only minimal local preferences (e.g., theme, location-filter preference) are stored.</li>
+</ul>
+<h4 id="is-tranceguide-open-source-whats-the-license">Is TranceGuide open source? What’s the license?</h4>
+<ul>
+<li>No license file is included. See Settings → Terms of Use for in-app terms.</li>
+</ul>
+<h4 id="how-can-i-contact-the-developer-or-learn-more">How can I contact the developer or learn more?</h4>
+<ul>
+<li>See Settings → About for project info and credits (including acknowledgments to GoaBase).</li>
+</ul>
+<h4 id="planned-features">Planned features?</h4>
+<ul>
+<li>Android (if iOS is successful), enhanced offline capability, localization, and more filtering options are planned.</li>
+</ul>
+<hr />
+<ul>
+<li><strong>Data</strong>: read-only from GoaBase; no affiliation</li>
+<li><strong>Privacy</strong>: no accounts, no analytics; location optional and not stored (coordinates are sent to GoaBase only to fetch nearby results; no personal data transmitted)</li>
+<li><strong>Refresh</strong>: pull-to-refresh clears caches and refetches</li>
+<li><strong>Theme</strong>: switch Standard/Goa in Settings</li>
+<li><strong>Map</strong>: annotated events, grouping, user location</li>
+</ul></article></section>
+</main>
+<footer class="site-footer"><div class="wrap">
+<a class="logo" href="/">ANDREAS<span class="slash"> // </span>MAERKI</a>
+<ul class="social-links">
+<li><a href="mailto:a.maerki@gmx.ch" target="_blank" rel="noreferrer">Mail</a></li>
+<li><a href="https://www.linkedin.com/in/andreas-maerki" target="_blank" rel="noreferrer">LinkedIn</a></li>
+<li><a href="https://github.com/andreasmaerki" target="_blank" rel="noreferrer">GitHub</a></li>
+<li><a href="https://youtube.com/@theRumbleChannel" target="_blank" rel="noreferrer">YouTube</a></li>
+</ul>
+<p class="copyright">&copy; <span id="year">2026</span> Andreas Maerki. All rights reserved.</p>
+</div></footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04070f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="mask-icon" href="/icon.svg" color="#0F172A">
+<link rel="manifest" href="/manifest.json">
+<title>MV vs. MVVM: The iOS Development Debate | Andreas Maerki</title>
+<meta name="description" content="In the dynamic world of iOS development, a contentious debate has emerged between MV and MVVM architectures. Exploring the pros and cons of each pattern and why the best choice depends on your app&#x27;s complexity and scale.">
+<meta name="author" content="Andreas Maerki">
+<link rel="canonical" href="https://andreasmaerki.dev/blog/mv-mvvm-debate">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://andreasmaerki.dev/blog/mv-mvvm-debate">
+<meta property="og:title" content="MV vs. MVVM: The iOS Development Debate | Andreas Maerki">
+<meta property="og:description" content="In the dynamic world of iOS development, a contentious debate has emerged between MV and MVVM architectures. Exploring the pros and cons of each pattern and why the best choice depends on your app&#x27;s complexity and scale.">
+<meta property="og:site_name" content="Andreas Maerki">
+<meta property="og:image" content="https://andreasmaerki.dev/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://andreasmaerki.dev/blog/mv-mvvm-debate">
+<meta name="twitter:title" content="MV vs. MVVM: The iOS Development Debate | Andreas Maerki">
+<meta name="twitter:description" content="In the dynamic world of iOS development, a contentious debate has emerged between MV and MVVM architectures. Exploring the pros and cons of each pattern and why the best choice depends on your app&#x27;s complexity and scale.">
+<meta name="twitter:image" content="https://andreasmaerki.dev/preview.png">
+<link rel="stylesheet" href="/assets/css/styles.css?v=6">
+<script>try{document.documentElement.classList.toggle('dark', localStorage.getItem('theme') !== 'light');}catch(e){}</script>
+<script src="/assets/js/script.js" defer></script>
+
+</head>
+<body>
+<header class="site-header"><div class="wrap header-inner">
+<a class="logo" href="/">ANDREAS<span class="slash"> // </span>MAERKI</a>
+<nav class="main-nav" aria-label="Main"><ul><li><a href="/">Home</a></li><li><a href="/projects">Projects</a></li><li><a href="/blog" aria-current="page">Blog</a></li><li><a href="/about">About</a></li></ul></nav>
+<div class="header-actions"><button class="theme-toggle" type="button" aria-label="Toggle color theme">LIGHT MODE</button></div>
+</div></header>
+<main>
+<section class="wrap"><div class="page-head"><p class="eyebrow">BLOG <span class="slash">//</span> iOS DEVELOPMENT</p></div>
+<p class="post-meta">June 29, 2025 • 7 min read</p>
+<article class="prose"><h1 id="mv-vs.-mvvm-the-ios-development-debate">MV vs. MVVM: The iOS Development Debate</h1>
+<p>In the dynamic world of iOS development, particularly with SwiftUI’s rise, a contentious debate has emerged: <strong>MV (Model-View)</strong> versus <strong>MVVM (Model-View-ViewModel)</strong>. Some developers dismiss view models as outdated and unnecessary, while others champion them for creating clean, scalable, and maintainable codebases. Let’s explore the pros and cons of each architecture.</p>
+<h2 id="mv-model-view-simple-but-limited">MV (Model-View): Simple, But Limited</h2>
+<p><strong>What is MV?</strong> - The MV pattern consists of just two components: <strong>Model</strong> and <strong>View</strong>. - The <strong>View</strong> directly interacts with the <strong>Model</strong>, without a <strong>ViewModel</strong> intermediary. - It’s quick to implement, requires less boilerplate, and has minimal overhead.</p>
+<p><strong>Pros of MV:</strong> - <strong>Simplicity</strong>: Ideal for small, simple apps with minimal complexity. - <strong>Less Code</strong>: Faster development due to fewer components.</p>
+<p><strong>Cons of MV:</strong> - <strong>Lack of Separation</strong>: As complexity grows, the <strong>View</strong> can become bloated, housing both UI and business logic. - <strong>Difficult to Maintain</strong>: Without separation of concerns, the codebase becomes hard to test, debug, and scale. - <strong>No Modularity</strong>: Business logic is intertwined with the UI, making components difficult to reuse or modify.</p>
+<h2 id="mvvm-model-view-viewmodel-clean-and-scalable">MVVM (Model-View-ViewModel): Clean and Scalable</h2>
+<p><strong>What is MVVM?</strong> - The MVVM pattern introduces a <strong>ViewModel</strong> layer between the <strong>View</strong> and <strong>Model</strong>. - The <strong>ViewModel</strong> handles business logic, keeping the <strong>View</strong> focused on UI rendering. - It promotes <strong>Separation of Concerns</strong>, making the codebase more <strong>testable</strong>, <strong>modular</strong>, and <strong>scalable</strong>.</p>
+<p><strong>Pros of MVVM:</strong> - <strong>Separation of Concerns</strong>: Business logic is separated from the UI, creating a cleaner, easier-to-maintain codebase. - <strong>Testability</strong>: The <strong>ViewModel</strong> can be unit tested independently of the UI, improving code quality and reliability. - <strong>Scalability</strong>: As the app grows, MVVM helps avoid the “Massive View” problem by keeping the <strong>View</strong> lightweight. - <strong>Reusability</strong>: <strong>ViewModels</strong> can be reused across different views, promoting modularity.</p>
+<p><strong>Cons of MVVM:</strong> - <strong>More Upfront Work</strong>: Implementing a <strong>ViewModel</strong> requires additional setup, which can feel like overhead for simple views. - <strong>SwiftUI Challenges</strong>: SwiftUI’s declarative nature and property wrappers (like <code>@Environment</code> and <code>@AppStorage</code>) are tightly coupled with the <strong>View</strong> layer. This can make using these features in a <strong>ViewModel</strong> feel like “fighting the architecture.”</p>
+<h2 id="the-linkedin-debate-are-view-models-obsolete">The LinkedIn Debate: Are View Models Obsolete?</h2>
+<p>A recent LinkedIn post ignited a heated debate after revealing that <strong>Apple</strong> itself uses <strong>ViewModels</strong> in some official tutorials. This sparked reactions ranging from support for MV to outright dismissal of MVVM.</p>
+<p><strong>Key Takeaways:</strong> - <strong>Apple Uses ViewModels</strong>: Even Apple opts for MVVM in its tutorials, demonstrating separation of concerns. This contradicts the claim that MVVM is outdated. - <strong>Developer Hubris</strong>: Some developers become overly defensive of their preferred architecture, leading to condescending comments and unproductive discussions. - <strong>Architecture is Context-Dependent</strong>: No single architecture is universally “right” or “wrong.” The best choice depends on the app’s specific needs, complexity, and scale.</p>
+<h2 id="why-mv-falls-short-for-complex-apps">Why MV Falls Short for Complex Apps</h2>
+<p>While MV works well for simple apps, it struggles as complexity increases: - <strong>Massive View Problem</strong>: Without a <strong>ViewModel</strong>, the <strong>View</strong> ends up handling both UI and business logic, leading to bloated, untestable code. - <strong>No Separation of Concerns</strong>: Mixing logic in the same component makes the app harder to debug, test, and scale. - <strong>Workarounds</strong>: Some MV proponents create components like a “store” that function like a <strong>ViewModel</strong> but under a different name—essentially reinventing the wheel.</p>
+<h2 id="why-mvvm-remains-relevant-especially-at-scale">Why MVVM Remains Relevant, Especially at Scale</h2>
+<p>Despite SwiftUI’s challenges for <strong>ViewModels</strong>, MVVM remains a powerful pattern for complex, scalable applications: - <strong>Separation of Concerns</strong>: The <strong>ViewModel</strong> keeps business logic separate from the UI, making the codebase cleaner and easier to manage. - <strong>Testability</strong>: You can write unit tests for the <strong>ViewModel</strong> independently of the UI, improving code quality. - <strong>Scalability</strong>: As the app grows, MVVM helps avoid the “Massive View” problem by keeping the <strong>View</strong> focused on rendering while the <strong>ViewModel</strong> handles complex logic.</p>
+<h2 id="final-thoughts-no-one-size-fits-all-solution">Final Thoughts: No One-Size-Fits-All Solution</h2>
+<p>The debate between <strong>MV</strong> and <strong>MVVM</strong> ultimately comes down to context: - <strong>MV is Great for Simple Apps</strong>: If your app is small and doesn’t require complex business logic, MV can be an effective solution. - <strong>MVVM is Essential for Scaling</strong>: As soon as your app introduces complexity (like networking, business logic, or multiple screens), MV starts to fall apart. MVVM provides the structure needed for a maintainable, testable, and scalable codebase. - <strong>Don’t Reinvent the Wheel</strong>: While some argue <strong>ViewModels</strong> are unnecessary, they were created to solve real problems. If you’re creating components like a “store” to handle business logic in an MV setup, you’re essentially using a <strong>ViewModel</strong> under a different name. - <strong>Architecture is a Trade-Off</strong>: Every architecture has its pros and cons. The best choice for your app depends on its specific needs, whether that’s MV, MVVM, or a hybrid approach.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>The MV vs. MVVM debate shows no signs of ending, but one thing is clear: <strong>there’s no single “right” answer</strong>. Both patterns have their uses, and the best architecture depends on the app’s complexity, scale, and requirements.</p>
+<p>For simple apps, <strong>MV</strong> can be a quick and effective solution. But for complex, scalable applications, <strong>MVVM</strong> provides the separation of concerns, testability, and modularity needed for a maintainable codebase.</p>
+<p><strong>ViewModels</strong> aren’t evil—they’re tools. And like any tool, their effectiveness depends on the developer using them.</p></article></section>
+</main>
+<footer class="site-footer"><div class="wrap">
+<a class="logo" href="/">ANDREAS<span class="slash"> // </span>MAERKI</a>
+<ul class="social-links">
+<li><a href="mailto:a.maerki@gmx.ch" target="_blank" rel="noreferrer">Mail</a></li>
+<li><a href="https://www.linkedin.com/in/andreas-maerki" target="_blank" rel="noreferrer">LinkedIn</a></li>
+<li><a href="https://github.com/andreasmaerki" target="_blank" rel="noreferrer">GitHub</a></li>
+<li><a href="https://youtube.com/@theRumbleChannel" target="_blank" rel="noreferrer">YouTube</a></li>
+</ul>
+<p class="copyright">&copy; <span id="year">2026</span> Andreas Maerki. All rights reserved.</p>
+</div></footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
