@@ -39,27 +39,37 @@ function initTronGrid() {
     ctx.fillStyle = glow;
     ctx.fillRect(0, horizon - 40, w, 80);
 
-    // Verticals from the horizon, fanning wide enough to exit the left/right edges
-    ctx.lineWidth = 1;
-    for (var i = -28; i <= 28; i++) {
-      var alpha = Math.max(0.03, 0.28 - Math.abs(i) * 0.008);
-      ctx.strokeStyle = 'rgba(0, 229, 255, ' + alpha + ')';
-      ctx.beginPath();
-      ctx.moveTo(cx + i * 6, horizon);
-      ctx.lineTo(cx + i * (w / 7.5), h);
-      ctx.stroke();
-    }
-
     var rows = 14;
     var offset = reduced ? 0 : (t * 0.14) % 1;
     for (var k = 0; k < rows; k++) {
       var z = (k + offset) / rows;
       var y = horizon + (h - horizon) * Math.pow(z, 3.5);
-      ctx.strokeStyle = 'rgba(0, 229, 255, ' + (0.05 + z * 0.45) + ')';
+      ctx.strokeStyle = 'rgba(0, 229, 255, ' + (0.02 + 0.5 * Math.pow(z, 1.5)) + ')';
+      ctx.lineWidth = 0.4 + 1.6 * z;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
       ctx.stroke();
+    }
+
+    // Verticals from the horizon, fanning wide enough to exit the left/right edges.
+    // Segmented along the same depth mapping as the horizontals, so width and
+    // brightness grow with z and the lines meet the horizontals at equal depth.
+    var segs = 16;
+    for (var i = -45; i <= 45; i++) {
+      var topX = cx + i * 10, bottomX = cx + i * (w / 4);
+      var centerFactor = 1 - Math.min(0.4, Math.abs(i) * 0.08);
+      for (var s = 0; s < segs; s++) {
+        var f0 = s / segs, f1 = (s + 1) / segs;
+        var midY = horizon + (h - horizon) * (f0 + f1) / 2;
+        var vz = Math.pow(Math.max(0, (midY - horizon) / (h - horizon)), 1 / 3.5);
+        ctx.strokeStyle = 'rgba(0, 229, 255, ' + ((0.02 + 0.5 * Math.pow(vz, 1.5)) * centerFactor) + ')';
+        ctx.lineWidth = 0.4 + 1.6 * vz;
+        ctx.beginPath();
+        ctx.moveTo(topX + (bottomX - topX) * f0, horizon + (h - horizon) * f0);
+        ctx.lineTo(topX + (bottomX - topX) * f1, horizon + (h - horizon) * f1);
+        ctx.stroke();
+      }
     }
 
     if (!reduced) {
