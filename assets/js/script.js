@@ -51,10 +51,10 @@ function initTronGrid() {
     }
 
     var rows = 14;
-    var offset = reduced ? 0 : (t * 0.55) % 1;
+    var offset = reduced ? 0 : (t * 0.14) % 1;
     for (var k = 0; k < rows; k++) {
       var z = (k + offset) / rows;
-      var y = horizon + (h - horizon) * Math.pow(z, 2.4);
+      var y = horizon + (h - horizon) * Math.pow(z, 3.5);
       ctx.strokeStyle = 'rgba(0, 229, 255, ' + (0.05 + z * 0.45) + ')';
       ctx.beginPath();
       ctx.moveTo(0, y);
@@ -63,8 +63,8 @@ function initTronGrid() {
     }
 
     if (!reduced) {
-      var bikeY = horizon + (h - horizon) * Math.pow(0.72, 2.4);
-      var bikeX = ((t * 0.35) % 1.3 - 0.15) * w;
+      var bikeY = horizon + (h - horizon) * Math.pow(0.72, 3.5);
+      var bikeX = ((t * 0.0875) % 1.3 - 0.15) * w;
       var trail = ctx.createLinearGradient(bikeX - 140, 0, bikeX, 0);
       trail.addColorStop(0, 'rgba(0, 229, 255, 0)');
       trail.addColorStop(1, 'rgba(0, 229, 255, 0.9)');
