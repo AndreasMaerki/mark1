@@ -4,12 +4,12 @@ Source: `low-iron-light.png` (dark neon "CYBERPUNK CITY" inventory mockup), deci
 
 ## Decisions
 
-- Header: Home / Projects / Blog / About. Logo: `ANDREAS // MAERKI` (yellow). Theme toggle on the right.
-- Hero: text left, profile photo in a neon frame right. No search box.
+- Header: Home / Projects / Blog / About. Logo: `ANDREAS // MAERKI` (ice white). Theme toggle on the right.
+- Hero: text left, profile photo as an identity disc right (bright ring inside a slowly turning broken ring). No search box.
 - Project cards: no photos — accent glow + initials in the image area. Footer: tech stacks + GitHub/App Store/live links. No invented numeric stats.
 - Theme: dark by default always (OS preference ignored); toggle switches to light. Light mode = same layout, inverted palette.
-- Motion: slow Grid floor with one light cycle, plus hover glow. No scroll animations. `prefers-reduced-motion` gets a still frame.
-- Backdrop: glossy black Grid floor (Tron: Legacy look), one plain WebGL fragment shader in `assets/js/script.js`, no libraries. Distant skyline with one light beam right of centre, reflected in the floor; the light cycle turns 90° along grid lines. Dark mode only; static CSS grid without WebGL. Full strength on pages with project cards, 40% and no light cycle on text pages.
+- Motion: slow Grid floor with one light cycle, slowly turning disc ring, plus hover glow. No scroll animations. `prefers-reduced-motion` gets a still frame.
+- Backdrop: glossy black Grid floor (Tron: Legacy look), one plain WebGL fragment shader in `assets/js/script.js`, no libraries. Distant skyline with one light beam right of centre, reflected in the floor; the light cycle (black silhouette, two glowing wheel rings) turns 90° along grid lines. Dark mode only; static CSS grid without WebGL. Full strength on pages with project or blog cards. No light cycle on text pages, where the Grid dims behind the text panel and returns to its right.
 
 ## Layout
 
@@ -21,9 +21,11 @@ Source: `low-iron-light.png` (dark neon "CYBERPUNK CITY" inventory mockup), deci
 
 ## Colours
 
-Dark: background `#04070F`, card surface `#0A1220`, text `#FFFFFF`, secondary `#8A9BB0`, muted `#5A6B82`, accent cyan `#00E5FF`, magenta `#FF2E88`, purple `#8B5CF6`, orange `#FF7A1A`, blue `#3B82F6`, logo yellow `#EAC832`. Borders `rgba(148,197,255,0.12)`, hover `1px solid #00E5FF`.
+Dark: background `#04070F`, card surface `#0A1220`, text `#F2FBFF`, secondary `#8A9BB0`, muted `#5A6B82`, accent ice blue `#8FE3FF`. Borders `rgba(148,197,255,0.12)`, hover `1px solid #8FE3FF`.
 
-Light: background `#F4F6FA`, surface `#FFFFFF`, text `#0B1220`, secondary `#475569`, muted `#64748B`, accent `#0090B3`, logo `#9A7B00`.
+Orange `#FF7A1A` marks active filters only, in both themes. No other accent colours: the app icons carry the colour.
+
+Light: background `#F4F6FA`, surface `#FFFFFF`, text `#0B1220`, secondary `#475569`, muted `#64748B`, accent `#0090B3`.
 
 ## Typography
 
@@ -31,7 +33,7 @@ Space Grotesk (headings) + Inter (body), system fallback. All labels uppercase. 
 
 ## Cards
 
-Sharp corners (`border-radius: 3px`), 20px padding, header (cyan dash + name + category), image area ~190px with radial accent glow at 18% opacity, stats divider `border-top: 1px solid rgba(255,255,255,0.08)`, hover: cyan border + `box-shadow: 0 0 24px rgba(0,229,255,0.25)`.
+Black glass: near-black panel, faint sheen at the top, sharp corners (`border-radius: 3px`), 20px padding. One continuous thin ice-blue edge (38% opacity) that turns near-white with a blue halo on hover or keyboard focus. No corner brackets, shine sweep or scanlines. Header (ice-blue dash + name + category), image area 212px with the app icon inside an identity disc: bright 176px ring plus a broken 198px outer ring that turns 40° on hover, thin divider above the tech stack. Light mode: same shape, white panel. Blog cards share this style (no disc; date, reading time and "Read post" in the footer).
 
 ## Hero copy
 
@@ -39,7 +41,7 @@ Eyebrow `PORTFOLIO // iOS DEVELOPMENT`, headline "10+ YEARS CRAFTING iOS APPLICA
 
 ## Text-heavy pages
 
-Blog, about, TranceGuide, privacy: same header/footer, prose with cyan `h2`s and grid-line dividers.
+Blog, about, TranceGuide, privacy: same header/footer, text on one glass panel like the cards (no hover effect), prose with ice-blue `h2`s and grid-line dividers. Blog posts have an "← All posts" link above and below the text.
 
 ## Open (defaults in use)
 

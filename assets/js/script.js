@@ -15,14 +15,15 @@ uniform vec2 uRes;
 uniform float uCam;    // distance travelled, in grid cells
 uniform vec3 uTrail[8]; // light cycle path, newest first: x, distance from
                         // camera, cells behind the cycle. All zero = no cycle.
+uniform vec2 uDir;     // way the light cycle faces: x, away from camera
 
 const float HORIZON = 0.58;  // from the bottom, in screen heights
 const float CAM = 1.45;      // camera height, in cells
 const float FOCAL = 0.9;
 const float TRAIL = 7.0;     // light wall length, in cells
-const float WALL = 0.12;     // light wall height, in cells
-const vec3 CYAN = vec3(0.0, 0.78, 1.0);
-const vec3 HOT = vec3(0.72, 0.96, 1.0);
+const float WALL = 0.16;     // light wall height, in cells
+const vec3 CYAN = vec3(0.16, 0.74, 1.0);
+const vec3 HOT = vec3(0.80, 0.96, 1.0);
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -104,13 +105,62 @@ vec3 lightWall(vec3 a, vec3 b, vec2 ray, float mirror) {
   float h = CAM + ray.y * z;
   float px = z / (FOCAL * uRes.y);
   float age = a.z + along;
+  if (age < 0.23) return vec3(0.0); // starts at the rear wheel
   float up = abs(h);
   float inside = 1.0 - smoothstep(WALL - px, WALL + px, up);
   float fade = pow(max(1.0 - age / TRAIL, 0.0), 1.6);
   float edge = exp(-abs(up - WALL) * 45.0);
-  float head = exp(-age * 9.0);
   float seen = h > 0.0 ? 1.0 : (0.2 + mirror) * exp(-up * 4.0);
-  return inside * fade * seen * (CYAN * 0.45 + HOT * (edge * 0.8 + head * 0.7));
+  return inside * fade * seen * (CYAN * 0.45 + HOT * edge * 0.8);
+}
+
+// Where the ray meets the upright plane through the cycle that runs along dir.
+// Returns: cells along dir, height above the floor, distance, pixel size.
+vec4 bikePlane(vec2 dir, vec2 ray) {
+  vec2 at = uTrail[0].xy;
+  float turn = dir.x - ray.x * dir.y;
+  if (abs(turn) < 0.02) return vec4(9.0);  // seen edge-on
+  float s = (ray.x * at.y - at.x) / turn;
+  float z = at.y + s * dir.y;
+  return vec4(s, CAM + ray.y * z, z, z / (FOCAL * uRes.y));
+}
+
+// The light cycle: a long, low black shell over two glowing wheel rings, seen
+// from the side, plus a narrow rear view for when it drives away from us.
+vec3 lightCycle(vec3 col, vec2 ray, float mirror) {
+  if (dot(uDir, uDir) < 0.5) return col;
+  vec2 view = normalize(uTrail[0].xy);
+  float side = abs(uDir.x * view.y - uDir.y * view.x);  // 1 = seen side-on
+
+  vec4 hit = bikePlane(vec2(-uDir.y, uDir.x), ray);
+  float up = abs(hit.y), px = hit.w;
+  float seen = hit.y > 0.0 ? 1.0 : (0.2 + mirror) * exp(-up * 4.0);
+  float show = 1.0 - smoothstep(0.35, 0.75, side);
+  if (abs(hit.x) < 0.2 && up < 0.4) {
+    float q = length(vec2(hit.x, up - clamp(up, 0.05, 0.21)));
+    float body = 1.0 - smoothstep(0.06 - px, 0.06 + px, q);
+    float tyre = exp(-abs(hit.x) * 90.0) * (1.0 - smoothstep(0.2, 0.22, up));
+    float rim = 0.35 * exp(-abs(q - 0.06) * 110.0);
+    col = mix(col, vec3(0.004), body * show * step(0.0, hit.y)) + HOT * (tyre + rim) * show * seen;
+  }
+
+  hit = bikePlane(uDir, ray);
+  up = abs(hit.y); px = hit.w;
+  seen = hit.y > 0.0 ? 1.0 : (0.2 + mirror) * exp(-up * 4.0);
+  show = smoothstep(0.1, 0.4, side);
+  if (abs(hit.x) < 0.5 && up < 0.45) {
+    float wheel = length(vec2(abs(hit.x) - 0.23, up - 0.115));
+    float s = hit.x / 0.35;
+    float roof = 0.06 + 0.21 * sqrt(max(1.0 - s * s, 0.0));
+    float hull = (1.0 - smoothstep(roof - px, roof + px, up)) * smoothstep(0.06 - px, 0.06 + px, up)
+               * (1.0 - smoothstep(0.35 - px, 0.35 + px, abs(hit.x)));
+    float body = max(hull, 1.0 - smoothstep(0.115 - px, 0.115 + px, wheel));
+    float ring = exp(-abs(wheel - 0.085) * 75.0) + 0.14 * exp(-abs(wheel - 0.085) * 16.0);
+    float line = 0.6 * exp(-abs(up - roof) * 100.0) * (1.0 - smoothstep(0.2, 0.34, abs(hit.x)));
+    vec3 shell = CYAN * 0.05 * smoothstep(0.08, 0.27, up);
+    col = mix(col, shell, body * show * step(0.0, hit.y)) + HOT * (ring * 1.4 + line) * show * seen;
+  }
+  return col;
 }
 
 void main() {
@@ -152,6 +202,7 @@ void main() {
       spill = max(spill, power / (1.0 + 14.0 * dot(away, away)));
     }
     col += CYAN * 0.22 * spill;
+    col = lightCycle(col, ray, mirror);
   }
 
   col = 1.0 - exp(-col * 1.25);
@@ -161,12 +212,13 @@ void main() {
 
 function initTronGrid() {
   var root = document.documentElement;
-  // Full scene where there are project cards, a calmer one behind long text.
-  var calm = !document.querySelector('.project-grid');
+  // Full scene where there are cards, a calmer one behind long text.
+  var calm = !document.querySelector('.project-grid, .blog-grid');
+  var reading = !!document.querySelector('.prose');
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var canvas = document.createElement('canvas');
-  canvas.className = 'tron-grid' + (calm ? ' calm' : '');
+  canvas.className = 'tron-grid' + (calm ? ' calm' : '') + (reading ? ' reading' : '');
   canvas.setAttribute('aria-hidden', 'true');
 
   var gl = canvas.getContext('webgl', { antialias: false, depth: false, failIfMajorPerformanceCaveat: true });
@@ -203,13 +255,15 @@ function initTronGrid() {
     return {
       res: gl.getUniformLocation(program, 'uRes'),
       cam: gl.getUniformLocation(program, 'uCam'),
-      trail: gl.getUniformLocation(program, 'uTrail')
+      trail: gl.getUniformLocation(program, 'uTrail'),
+      dir: gl.getUniformLocation(program, 'uDir')
     };
   }
 
   var CAMERA_SPEED = 0.14, CYCLE_SPEED = 1.6, TRAIL = 7; // cells per second, cells
   var raf = 0, last = 0, cam = 0;
   var trail = new Float32Array(8 * 3); // see uTrail
+  var facing = [0, 0]; // see uDir
 
   // The light cycle drives along grid lines: x is the column, y the row.
   // corners holds the turns behind it, newest first.
@@ -223,6 +277,7 @@ function initTronGrid() {
     var row = Math.ceil(cam + 8);
     cycle = { x: -dir * edge(), y: row, dir: dir, axis: 'x', corners: [{ x: -dir * edge(), y: row }] };
     cycle.goal = cycle.x + dir * 3;
+    facing = [dir, 0];
   }
 
   // At a crossing: turn 90 degrees if there is room, otherwise carry on across.
@@ -255,6 +310,16 @@ function initTronGrid() {
     }
   }
 
+  // Swing the bike round to its new heading instead of snapping at the corner
+  function steer(dt) {
+    var step = Math.sign(cycle.goal - cycle[cycle.axis]);
+    var ease = 1 - Math.exp(-dt * 14);
+    var x = facing[0] + ((cycle.axis === 'x' ? step : 0) - facing[0]) * ease;
+    var y = facing[1] + ((cycle.axis === 'y' ? step : 0) - facing[1]) * ease;
+    var length = Math.hypot(x, y) || 1;
+    facing = [x / length, y / length];
+  }
+
   // Cycle and corners as shader points, cut off where the light wall ends
   function updateTrail() {
     var from = cycle, age = 0, i = 0;
@@ -277,12 +342,14 @@ function initTronGrid() {
     if (!calm && !reduced) {
       if (!cycle || cycle.x * cycle.dir - TRAIL > edge()) newCycle();
       driveCycle(dt * CYCLE_SPEED);
+      steer(dt);
       updateTrail();
     }
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(uniforms.res, canvas.width, canvas.height);
     gl.uniform1f(uniforms.cam, cam % 512);
     gl.uniform3fv(uniforms.trail, trail);
+    gl.uniform2f(uniforms.dir, facing[0], facing[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
