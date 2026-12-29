@@ -8,7 +8,8 @@ Source: `low-iron-light.png` (dark neon "CYBERPUNK CITY" inventory mockup), deci
 - Hero: text left, profile photo in a neon frame right. No search box.
 - Project cards: no photos — accent glow + initials in the image area. Footer: tech stacks + GitHub/App Store/live links. No invented numeric stats.
 - Theme: dark by default always (OS preference ignored); toggle switches to light. Light mode = same layout, inverted palette.
-- Motion: hover glow only (cyan border + glow on card hover). No scroll animations.
+- Motion: slow Grid floor with one light cycle, plus hover glow. No scroll animations. `prefers-reduced-motion` gets a still frame.
+- Backdrop: glossy black Grid floor (Tron: Legacy look), one plain WebGL fragment shader in `assets/js/script.js`, no libraries. Distant skyline with one light beam right of centre, reflected in the floor; the light cycle turns 90° along grid lines. Dark mode only; static CSS grid without WebGL. Full strength on pages with project cards, 40% and no light cycle on text pages.
 
 ## Layout
 
