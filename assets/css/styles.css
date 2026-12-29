@@ -96,7 +96,7 @@ html:not(.dark) body::before {
 }
 main, .site-footer { position: relative; z-index: 1; }
 
-/* Animated perspective Grid (canvas, dark mode only) */
+/* The Grid: WebGL floor from script.js, dark mode only */
 .tron-grid {
   position: fixed;
   inset: 0;
@@ -105,14 +105,27 @@ main, .site-footer { position: relative; z-index: 1; }
   height: 100%;
   pointer-events: none;
 }
+.tron-grid.calm { opacity: 0.4; }
+/* Static stand-in when WebGL is unavailable */
+.css-grid { top: 42%; height: 58%; overflow: hidden; perspective: 50vh; perspective-origin: 50% 0; -webkit-mask: linear-gradient(transparent, #000 70%); mask: linear-gradient(transparent, #000 70%); }
+.css-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0 -150%;
+  transform-origin: 50% 100%;
+  transform: rotateX(70deg);
+  background:
+    linear-gradient(90deg, rgba(0, 229, 255, 0.5) 2px, transparent 2px) 50% 0 / 160px 160px,
+    linear-gradient(rgba(0, 229, 255, 0.5) 2px, transparent 2px) 50% 0 / 160px 160px;
+}
 html:not(.dark) .tron-grid { display: none; }
 
-/* CRT scanlines over everything, very subtle */
+/* CRT scanlines over the backdrop only, behind text and images */
 body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 0;
   pointer-events: none;
   background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(0, 0, 0, 0.14) 2px 3px);
   opacity: 0.35;
@@ -215,17 +228,6 @@ html.dark .theme-toggle:hover { box-shadow: 0 0 14px var(--glow); }
   border-bottom: 1px solid var(--border);
 }
 .hero > div { position: relative; z-index: 1; }
-/* Animated circuit traces behind the hero content */
-.circuit {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-}
-.circuit polyline { animation: dash 3.5s linear infinite; }
-@keyframes dash { to { stroke-dashoffset: -36; } }
 .eyebrow {
   font-family: var(--font-head);
   font-size: 12px;
@@ -437,6 +439,7 @@ html.dark .card-art img {
   border-radius: 3px;
 }
 .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+html.dark .filter-btn:not(.active) { background: rgba(4, 7, 15, 0.7); }
 html.dark .filter-btn:hover { box-shadow: 0 0 12px var(--glow); }
 .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #04070f; }
 html.dark .filter-btn.active { box-shadow: 0 0 16px rgba(0, 229, 255, 0.55); }
@@ -541,14 +544,20 @@ html.dark .prose h2 { text-shadow: 0 0 12px rgba(0, 229, 255, 0.45); }
   :root { --pad: 24px; }
   .project-grid { grid-template-columns: repeat(2, 1fr); }
   .blog-grid { grid-template-columns: 1fr; }
-  .header-inner { flex-wrap: wrap; padding: 12px 0; }
+  .header-inner { flex-wrap: wrap; padding: 12px var(--pad); }
   .main-nav ul { gap: 20px; }
+}
+/* Phone header: logo and theme button on top, menu below */
+@media (max-width: 600px) {
+  .header-inner { row-gap: 12px; }
+  .main-nav { order: 1; width: 100%; }
+  .main-nav ul { justify-content: space-between; }
 }
 @media (max-width: 480px) {
   .project-grid { grid-template-columns: 1fr; }
   .card-art { height: 160px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-header::after, .site-footer::before, .hero-photo::after, .circuit polyline { animation: none; }
+  .site-header::after, .site-footer::before, .hero-photo::after { animation: none; }
   .project-card::after { transition: none; }
 }
