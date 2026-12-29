@@ -32,20 +32,30 @@ function initTronGrid() {
     var t = (now - start) / 1000;
     ctx.clearRect(0, 0, w, h);
 
-    var glow = ctx.createLinearGradient(0, horizon - 40, 0, horizon + 40);
+    var glow = ctx.createLinearGradient(0, horizon - 60, 0, horizon + 60);
     glow.addColorStop(0, 'rgba(0, 229, 255, 0)');
-    glow.addColorStop(0.5, 'rgba(0, 229, 255, 0.18)');
+    glow.addColorStop(0.5, 'rgba(0, 229, 255, 0.12)');
     glow.addColorStop(1, 'rgba(0, 229, 255, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(0, horizon - 40, w, 80);
+    ctx.fillRect(0, horizon - 60, w, 120);
+
+    // Alpha and width fall to zero at the horizon (z = 0), so the grid
+    // dissolves instead of converging on a visible point.
+    function depthStyle(z) {
+      return {
+        alpha: 0.6 * Math.pow(z, 1.8),
+        width: 2.0 * Math.pow(z, 1.2)
+      };
+    }
 
     var rows = 14;
     var offset = reduced ? 0 : (t * 0.14) % 1;
     for (var k = 0; k < rows; k++) {
       var z = (k + offset) / rows;
       var y = horizon + (h - horizon) * Math.pow(z, 3.5);
-      ctx.strokeStyle = 'rgba(0, 229, 255, ' + (0.02 + 0.5 * Math.pow(z, 1.5)) + ')';
-      ctx.lineWidth = 0.4 + 1.6 * z;
+      var hs = depthStyle(z);
+      ctx.strokeStyle = 'rgba(0, 229, 255, ' + hs.alpha + ')';
+      ctx.lineWidth = hs.width;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
@@ -53,18 +63,18 @@ function initTronGrid() {
     }
 
     // Verticals from the horizon, fanning wide enough to exit the left/right edges.
-    // Segmented along the same depth mapping as the horizontals, so width and
-    // brightness grow with z and the lines meet the horizontals at equal depth.
-    var segs = 16;
+    // Segmented in depth (z), not screen space, so each segment uses the same
+    // depth mapping as the horizontals and fades out toward the horizon.
+    var segs = 32;
     for (var i = -45; i <= 45; i++) {
       var topX = cx + i * 10, bottomX = cx + i * (w / 4);
       var centerFactor = 1 - Math.min(0.4, Math.abs(i) * 0.08);
       for (var s = 0; s < segs; s++) {
-        var f0 = s / segs, f1 = (s + 1) / segs;
-        var midY = horizon + (h - horizon) * (f0 + f1) / 2;
-        var vz = Math.pow(Math.max(0, (midY - horizon) / (h - horizon)), 1 / 3.5);
-        ctx.strokeStyle = 'rgba(0, 229, 255, ' + ((0.02 + 0.5 * Math.pow(vz, 1.5)) * centerFactor) + ')';
-        ctx.lineWidth = 0.4 + 1.6 * vz;
+        var z0 = s / segs, z1 = (s + 1) / segs;
+        var f0 = Math.pow(z0, 3.5), f1 = Math.pow(z1, 3.5);
+        var vs = depthStyle((z0 + z1) / 2);
+        ctx.strokeStyle = 'rgba(0, 229, 255, ' + (vs.alpha * centerFactor) + ')';
+        ctx.lineWidth = vs.width;
         ctx.beginPath();
         ctx.moveTo(topX + (bottomX - topX) * f0, horizon + (h - horizon) * f0);
         ctx.lineTo(topX + (bottomX - topX) * f1, horizon + (h - horizon) * f1);
