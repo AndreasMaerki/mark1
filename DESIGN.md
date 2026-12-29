@@ -9,7 +9,7 @@ Source: `low-iron-light.png` (dark neon "CYBERPUNK CITY" inventory mockup), deci
 - Project cards: no photos — accent glow + initials in the image area. Footer: tech stacks + GitHub/App Store/live links. No invented numeric stats.
 - Theme: dark by default always (OS preference ignored); toggle switches to light. Light mode = same layout, inverted palette.
 - Motion: slow Grid floor with one light cycle, slowly turning disc ring, plus hover glow. No scroll animations. `prefers-reduced-motion` gets a still frame.
-- Backdrop: glossy black Grid floor (Tron: Legacy look), one plain WebGL fragment shader in `assets/js/script.js`, no libraries. Distant skyline with one light beam right of centre, reflected in the floor; the light cycle (black silhouette, two glowing wheel rings) turns 90° along grid lines. Dark mode only; static CSS grid without WebGL. Full strength on pages with project or blog cards. No light cycle on text pages, where the Grid dims behind the text panel and returns to its right.
+- Backdrop: glossy black Grid floor (Tron: Legacy look), one plain WebGL fragment shader in `assets/js/script.js`, no libraries. Distant skyline with one light beam right of centre, reflected in the floor; the light cycle (black silhouette, two glowing wheel rings) turns 90° along grid lines. Light mode shows the same scene in daylight, not inverted: bright horizon, blue-grey towers in mist, white glossy floor, cyan lines, dark bike. Static CSS grid without WebGL. Full strength on pages with project or blog cards. No light cycle on text pages, where the Grid dims behind the text panel and returns to its right.
 
 ## Layout
 
