@@ -4,7 +4,7 @@ Source: `low-iron-light.png` (dark neon "CYBERPUNK CITY" inventory mockup), deci
 
 ## Decisions
 
-- Header: Home / Projects / Blog / About. Logo: `ANDREAS // MAERKI` (ice white). Theme toggle on the right.
+- Header: Home / Projects / Blog / About. Logo: `ANDREAS // MAERKI` (ice white). Theme toggle on the right. Desktop uses a three-column grid with centered navigation; mobile moves navigation to a second row.
 - Hero: text left, profile photo as an identity disc right (bright ring inside a slowly turning broken ring). No search box.
 - Project cards: no photos — accent glow + initials in the image area. Footer: tech stacks + GitHub/App Store/live links. No invented numeric stats.
 - Theme: dark by default always (OS preference ignored); toggle switches to light. Light mode = same layout, inverted palette.
