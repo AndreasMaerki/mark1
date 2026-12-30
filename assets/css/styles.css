@@ -317,6 +317,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .theme-option[aria-checked="true"]::after { content: "✓"; float: right; margin-left: 16px; }
 .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
 html.dark .theme-toggle:hover { box-shadow: 0 0 14px var(--glow); }
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* Hero */
 .hero {
