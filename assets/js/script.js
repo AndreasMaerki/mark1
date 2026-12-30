@@ -150,6 +150,7 @@ uniform vec3 uTrace[10]; // foot of the ship's light wall, newest first: place o
                          // the screen, age from 0 to 1
 uniform vec2 uTraceUp[10]; // from there to the top of the wall
 uniform vec4 uTraceBox;  // left, bottom, right, top of the light wall
+uniform float uShipClear; // how much of the ship shows above the fog: 1 = all
 uniform vec3 uShipColor;
 uniform float uLight;  // 1 = light mode
 uniform vec2 uDir;     // way the light cycle faces: x, away from camera
@@ -166,7 +167,6 @@ const float TRAIL = 7.0;     // light wall length, in cells
 const float BIKE = 0.68;     // light cycle size
 const float WALL = 0.11;     // light wall height, in cells
 const float SHIP = 3.8;      // spaceship size: half its length, in cells
-const float SHIP_CLEAR = 0.6; // how much of the ship shows above the fog: 1 = all
 
 // Adds a light to the picture. On white that would be invisible, so in light
 // mode it tints towards a bright cyan instead.
@@ -402,7 +402,7 @@ vec3 spaceship(vec3 col, vec2 ray, float mirrored, float seen) {
       }
     }
     if (hit.x > 999.0) {
-      col = neon(col, 0.30 * exp(-max(gap, 0.0) * length(d) * 16.0) * seen);  // bloom around the hull
+      col = neon(col, (uLight > 0.5 ? 0.15 : 0.30) * exp(-max(gap, 0.0) * length(d) * 16.0) * seen);  // bloom around the hull
     } else {
       solid = hit.x;
       vec3 p = o + d * hit.x;
@@ -414,7 +414,7 @@ vec3 spaceship(vec3 col, vec2 ray, float mirrored, float seen) {
       float tone = clamp(0.28 + 0.55 * normal.y + 0.18 * normal.x + 0.12 * normal.z, 0.0, 1.0);
       tone *= 0.85 + 0.15 * hash(floor(vec2(p.x * 9.0, z * 9.0)) + part);  // plates
       if (part > 0.5 && part < 1.5) tone *= 0.45;                          // dark glass
-      vec3 shell = uLight > 0.5 ? mix(vec3(0.42, 0.53, 0.62), vec3(0.93, 0.97, 1.0), tone)
+      vec3 shell = uLight > 0.5 ? mix(vec3(0.13, 0.25, 0.35), vec3(0.40, 0.55, 0.67), tone)
                                 : vec3(0.005) + uGridAccent * 0.15 * tone * tone;
 
       float line = 0.55 * stripe(hit.z, 0.003, px);  // glowing edges everywhere
@@ -439,7 +439,10 @@ vec3 spaceship(vec3 col, vec2 ray, float mirrored, float seen) {
       } else {
         line += 0.8 * stripe(hit.z, 0.005, px);
       }
-      col = mix(col, neon(mix(shell, col, mirrored), line * seen), cover);
+      // In daylight the dark hull has to show, also in the floor
+      if (uLight > 0.5) line *= 0.32;
+      else shell = mix(shell, col, mirrored);
+      col = mix(col, neon(shell, line * seen), cover);
     }
   }
 
@@ -503,7 +506,7 @@ vec3 skyWithShip(vec3 col, float x, float e, float mirrored) {
   // The fog around the city: thickest at the horizon. It blurs the ship (five
   // soft samples) and lets less of it through.
   float fog = exp(-max(p.y, 0.0) / clamp(uRes.x / uRes.y, 0.35, 1.0) * 12.0);
-  float blur = 0.0005 + 0.0013 * fog;
+  float blur = 0.0002 + 0.0005 * fog;
   vec3 ship = vec3(0.0);
   for (int i = 0; i < 5; i++) {
     vec2 off = i == 0 ? vec2(0.0) : i == 1 ? vec2(1.0, 0.4) : i == 2 ? vec2(-0.4, 1.0) : i == 3 ? vec2(-1.0, -0.4) : vec2(0.4, -1.0);
@@ -513,7 +516,7 @@ vec3 skyWithShip(vec3 col, float x, float e, float mirrored) {
     one = spaceship(one, vec2(x + off.x, mirrored > 0.5 ? -height : height) / FOCAL, mirrored, 1.0);
     ship += one * (i == 0 ? 0.28 : 0.18);
   }
-  return mix(col, ship, SHIP_CLEAR * (1.0 - 0.75 * fog));
+  return mix(col, ship, uShipClear * (1.0 - 0.75 * fog));
 }
 
 void main() {
@@ -593,7 +596,8 @@ function readGridPalette() {
     accent: read('--grid-accent'),
     highlight: read('--grid-highlight'),
     dayGlow: read('--grid-day-glow'),
-    ship: read('--ship')
+    ship: read('--ship'),
+    shipClear: parseFloat(styles.getPropertyValue('--ship-clear')) || 0.6
   };
 }
 
@@ -652,6 +656,7 @@ function initTronGrid() {
       trace: gl.getUniformLocation(program, 'uTrace'),
       traceUp: gl.getUniformLocation(program, 'uTraceUp'),
       traceBox: gl.getUniformLocation(program, 'uTraceBox'),
+      shipClear: gl.getUniformLocation(program, 'uShipClear'),
       shipColor: gl.getUniformLocation(program, 'uShipColor'),
       light: gl.getUniformLocation(program, 'uLight'),
       pointer: gl.getUniformLocation(program, 'uPointer'),
@@ -840,6 +845,7 @@ function initTronGrid() {
     gl.uniform4f(uniforms.traceBox, box[0] - 0.005, box[1] - 0.005, box[2] + 0.005, box[3] + 0.005);
     gl.uniform1f(uniforms.pulse, 1.2 - ship.age * 0.5 % 2.4);
     gl.uniform3fv(uniforms.shipColor, palette.ship);
+    gl.uniform1f(uniforms.shipClear, palette.shipClear);
   }
 
   function draw(dt) {
