@@ -1,9 +1,118 @@
-function applyTheme() {
+var THEMES = ['dark', 'light', 'fire-devil'];
+var THEME_LABELS = { dark: 'DARK', light: 'LIGHT', 'fire-devil': 'FIRE DEVIL' };
+
+function savedTheme() {
   var saved = null;
   try { saved = localStorage.getItem('theme'); } catch (e) {}
-  document.documentElement.classList.toggle('dark', saved !== 'light');
-  var btn = document.querySelector('.theme-toggle');
-  if (btn) btn.textContent = saved === 'light' ? 'DARK MODE' : 'LIGHT MODE';
+  return THEMES.indexOf(saved) === -1 ? 'dark' : saved;
+}
+
+function applyTheme(theme) {
+  theme = THEMES.indexOf(theme) === -1 ? savedTheme() : theme;
+  var root = document.documentElement;
+  root.classList.toggle('dark', theme !== 'light');
+  root.classList.toggle('fire-devil', theme === 'fire-devil');
+  document.querySelectorAll('.theme-switcher').forEach(function (switcher) {
+    var current = switcher.querySelector('.theme-current');
+    var toggle = switcher.querySelector('.theme-toggle');
+    if (current) current.textContent = THEME_LABELS[theme];
+    if (toggle) toggle.setAttribute('aria-label', 'Color theme: ' + THEME_LABELS[theme]);
+    switcher.querySelectorAll('.theme-option').forEach(function (option) {
+      option.setAttribute('aria-checked', option.dataset.theme === theme ? 'true' : 'false');
+    });
+  });
+}
+
+function closeThemeMenu(switcher, focusToggle) {
+  var menu = switcher.querySelector('.theme-menu');
+  var toggle = switcher.querySelector('.theme-toggle');
+  if (menu) menu.hidden = true;
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', 'false');
+    if (focusToggle) toggle.focus();
+  }
+}
+
+function openThemeMenu(switcher) {
+  var menu = switcher.querySelector('.theme-menu');
+  var toggle = switcher.querySelector('.theme-toggle');
+  if (!menu || !toggle) return;
+  menu.hidden = false;
+  toggle.setAttribute('aria-expanded', 'true');
+  var current = menu.querySelector('[aria-checked="true"]') || menu.querySelector('.theme-option');
+  if (current) current.focus();
+}
+
+function chooseTheme(switcher, theme) {
+  if (THEMES.indexOf(theme) === -1) return;
+  applyTheme(theme);
+  try { localStorage.setItem('theme', theme); } catch (e) {}
+  closeThemeMenu(switcher, true);
+}
+
+function initThemeSwitcher() {
+  document.querySelectorAll('.theme-switcher').forEach(function (switcher) {
+    var toggle = switcher.querySelector('.theme-toggle');
+    var menu = switcher.querySelector('.theme-menu');
+    if (!toggle || !menu) return;
+
+    THEMES.forEach(function (theme) {
+      var option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'theme-option';
+      option.setAttribute('role', 'menuitemradio');
+      option.setAttribute('aria-checked', 'false');
+      option.dataset.theme = theme;
+      option.textContent = THEME_LABELS[theme];
+      menu.appendChild(option);
+    });
+
+    toggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (menu.hidden) openThemeMenu(switcher);
+      else closeThemeMenu(switcher);
+    });
+
+    toggle.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        openThemeMenu(switcher);
+      } else if (e.key === 'Escape' && !menu.hidden) {
+        e.preventDefault();
+        closeThemeMenu(switcher, true);
+      }
+    });
+
+    menu.addEventListener('click', function (e) {
+      var option = e.target.closest('.theme-option');
+      if (option && menu.contains(option)) chooseTheme(switcher, option.dataset.theme);
+    });
+
+    menu.addEventListener('keydown', function (e) {
+      var options = Array.from(menu.querySelectorAll('.theme-option'));
+      var index = options.indexOf(document.activeElement);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeThemeMenu(switcher, true);
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        var direction = e.key === 'ArrowDown' ? 1 : -1;
+        var next = (index + direction + options.length) % options.length;
+        options[next].focus();
+      } else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        options[e.key === 'Home' ? 0 : options.length - 1].focus();
+      } else if (e.key === 'Tab') {
+        closeThemeMenu(switcher);
+      }
+    });
+  });
+
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('.theme-switcher').forEach(function (switcher) {
+      if (!switcher.contains(e.target)) closeThemeMenu(switcher);
+    });
+  });
 }
 
 // The Grid: a glossy black floor drawn by one WebGL fragment shader behind the
@@ -431,6 +540,7 @@ function initTronGrid() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+  initThemeSwitcher();
   applyTheme();
   initTronGrid();
 
@@ -443,15 +553,6 @@ document.addEventListener('DOMContentLoaded', function () {
       ring.style.top = e.clientY + 'px';
       document.body.appendChild(ring);
       setTimeout(function () { ring.remove(); }, 650);
-    });
-  }
-
-  var toggle = document.querySelector('.theme-toggle');
-  if (toggle) {
-    toggle.addEventListener('click', function () {
-      var isDark = document.documentElement.classList.toggle('dark');
-      try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch (e) {}
-      toggle.textContent = isDark ? 'LIGHT MODE' : 'DARK MODE';
     });
   }
 
