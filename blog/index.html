@@ -31,16 +31,16 @@
 <meta name="twitter:title" content="Blog - Andreas Maerki | iOS Development Insights &amp; Tutorials">
 <meta name="twitter:description" content="Read Andreas Maerki&#x27;s thoughts on iOS development, Swift programming, mobile architecture, and industry insights from a senior iOS developer.">
 <meta name="twitter:image" content="https://mark1.ch/preview.png">
-<link rel="stylesheet" href="/assets/css/styles.css?v=24">
-<script>try{document.documentElement.classList.toggle('dark', localStorage.getItem('theme') !== 'light');}catch(e){}</script>
-<script src="/assets/js/script.js?v=22" defer></script>
+<link rel="stylesheet" href="/assets/css/styles.css?v=27">
+<script>try{document.documentElement.classList.toggle('dark', localStorage.getItem('theme') !== 'light');document.documentElement.classList.toggle('fire-devil', localStorage.getItem('theme') === 'fire-devil');}catch(e){}</script>
+<script src="/assets/js/script.js?v=24" defer></script>
 
 </head>
 <body>
 <header class="site-header"><div class="wrap header-inner">
 <a class="logo" href="/">ANDREAS<span class="slash"> // </span>MAERKI</a>
 <nav class="main-nav" aria-label="Main"><ul><li><a href="/">Home</a></li><li><a href="/projects">Projects</a></li><li><a href="/blog" aria-current="page">Blog</a></li><li><a href="/about">About</a></li></ul></nav>
-<div class="header-actions"><button class="theme-toggle" type="button" aria-label="Toggle color theme">LIGHT MODE</button></div>
+<div class="header-actions"><div class="theme-switcher"><button class="theme-toggle" type="button" aria-label="Color theme: Dark" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu"><span class="theme-current">DARK</span><span class="theme-arrow" aria-hidden="true">▾</span></button><div class="theme-menu" id="theme-menu" role="menu" aria-label="Color theme" hidden></div></div></div>
 </div></header>
 <main>
 <section class="wrap">
