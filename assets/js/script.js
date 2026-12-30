@@ -607,6 +607,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (!buttons.length) return;
   var cards = document.querySelectorAll('.project-card');
   var noResults = document.querySelector('.no-results');
+  var filterTransitionId = 0;
 
   function applyFilters() {
     var selected = [];
@@ -621,10 +622,43 @@ document.addEventListener('DOMContentLoaded', function () {
     if (noResults) noResults.classList.toggle('show', visible === 0);
   }
 
+  function animateFilters() {
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      applyFilters();
+      return;
+    }
+
+    var id = ++filterTransitionId;
+    var namedCards = [];
+    cards.forEach(function (card, index) {
+      var name = 'filter-card-' + id + '-' + index;
+      card.style.viewTransitionName = name;
+      namedCards.push({ card: card, name: name });
+    });
+
+    var cleanup = function () {
+      namedCards.forEach(function (item) {
+        if (item.card.style.viewTransitionName === item.name) {
+          item.card.style.viewTransitionName = '';
+        }
+      });
+    };
+
+    var transition;
+    try {
+      transition = document.startViewTransition(applyFilters);
+    } catch (e) {
+      cleanup();
+      applyFilters();
+      return;
+    }
+    transition.ready.then(cleanup, cleanup);
+  }
+
   buttons.forEach(function (b) {
     b.addEventListener('click', function () {
       b.classList.toggle('active');
-      applyFilters();
+      animateFilters();
     });
   });
 
@@ -632,7 +666,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (clear) {
     clear.addEventListener('click', function () {
       buttons.forEach(function (b) { b.classList.remove('active'); });
-      applyFilters();
+      animateFilters();
     });
   }
 });
