@@ -142,6 +142,16 @@ uniform vec2 uRes;
 uniform float uCam;    // distance travelled, in grid cells
 uniform vec3 uTrail[8]; // light cycle path, newest first: x, distance from
                         // camera, cells behind the cycle. All zero = no cycle.
+uniform vec4 uShip;    // spaceship: x, height, distance from camera, 1 = shown
+uniform vec3 uNose;    // way its nose points
+uniform vec3 uUp;      // way its top points
+uniform float uPulse;  // place of the bright spot gliding along its nose
+uniform vec3 uTrace[10]; // foot of the ship's light wall, newest first: place on
+                         // the screen, age from 0 to 1
+uniform vec2 uTraceUp[10]; // from there to the top of the wall
+uniform vec4 uTraceBox;  // left, bottom, right, top of the light wall
+uniform float uShipClear; // how much of the ship shows above the fog: 1 = all
+uniform vec3 uShipColor;
 uniform float uLight;  // 1 = light mode
 uniform vec2 uDir;     // way the light cycle faces: x, away from camera
 uniform vec2 uPointer; // pointer position in screen UV, origin bottom-left
@@ -156,6 +166,7 @@ const float FOCAL = 0.9;
 const float TRAIL = 7.0;     // light wall length, in cells
 const float BIKE = 0.68;     // light cycle size
 const float WALL = 0.11;     // light wall height, in cells
+const float SHIP = 3.8;      // spaceship size: half its length, in cells
 
 // Adds a light to the picture. On white that would be invisible, so in light
 // mode it tints towards a bright cyan instead.
@@ -306,13 +317,215 @@ vec3 lightCycle(vec3 col, vec2 ray, float mirror) {
   return col;
 }
 
+// Adds light in the spaceship's own colour
+vec3 neon(vec3 col, float power) {
+  return uLight > 0.5 ? mix(col, uShipColor, clamp(power, 0.0, 1.0)) : col + uShipColor * power;
+}
+
+// Cuts a ray with one tapering part of the spaceship. front and back: place
+// along the ship, half width, top, bottom. mid: sideways centre at the front
+// and back. lean: how much the sides close in towards the top. Returns where
+// the ray enters and leaves and how far that is from the nearest edge.
+vec3 hullPart(vec3 o, vec3 d, vec4 front, vec4 back, vec2 mid, float lean, out vec3 normal) {
+  vec3 grow = (front.yzw - back.yzw) / (front.x - back.x);
+  float drift = (mid.x - mid.y) / (front.x - back.x);
+  float s[6]; float v[6];
+  float enter = -1000.0, leave = 1000.0, face = 0.0;
+  normal = vec3(0.0, 1.0, 0.0);
+  for (int i = 0; i < 6; i++) {
+    vec3 n; float base; // each side is flat: dot(n, p) + base, negative inside
+    if (i == 0) { n = vec3(-drift - grow.x - lean * grow.z, lean, 1.0); base = -mid.y - back.y - lean * back.w; }
+    else if (i == 1) { n = vec3(drift - grow.x - lean * grow.z, lean, -1.0); base = mid.y - back.y - lean * back.w; }
+    else if (i == 2) { n = vec3(-grow.y, 1.0, 0.0); base = -back.z; }
+    else if (i == 3) { n = vec3(grow.z, -1.0, 0.0); base = back.w; }
+    else if (i == 4) { n = vec3(1.0, 0.0, 0.0); base = back.x - front.x; }
+    else { n = vec3(-1.0, 0.0, 0.0); base = 0.0; }
+    base -= back.x * n.x;
+    float unit = 1.0 / length(n);
+    n *= unit;
+    s[i] = dot(n, o) + base * unit;
+    v[i] = dot(n, d);
+    if (abs(v[i]) < 0.00001) v[i] = 0.00001;
+    float t = -s[i] / v[i];
+    if (v[i] < 0.0) { if (t > enter) { enter = t; face = float(i); normal = n; } }
+    else leave = min(leave, t);
+  }
+  float edge = 1000.0;
+  for (int i = 0; i < 6; i++) {
+    if (abs(float(i) - face) > 0.5) edge = min(edge, -(s[i] + v[i] * enter));
+  }
+  return vec3(enter, leave, edge);
+}
+
+// A drawn line: 1 on it, 0 beside it, with a soft glow. q = distance to it.
+float stripe(float q, float wide, float px) {
+  return 1.0 - smoothstep(max(wide, px * 0.7) - px * 0.5, max(wide, px * 0.7) + px, q) + 0.22 * exp(-q * 55.0);
+}
+
+// The spaceship: a long nose with a canopy, a broad tail, two side pods and
+// two fins, all dark plates with a few light lines, and four engine trails.
+// mirrored = 1 draws its reflection in the floor.
+vec3 spaceship(vec3 col, vec2 ray, float mirrored, float seen) {
+  float flip = 1.0 - 2.0 * mirrored;
+  vec3 o = vec3(0.0, CAM * flip, 0.0) - uShip.xyz;
+  vec3 d = vec3(ray.x, ray.y * flip, 1.0);
+  // Turn into the ship's own axes: x = nose, y = up, z = side
+  vec3 side = cross(uNose, uUp);
+  o = vec3(dot(o, uNose), dot(o, uUp), dot(o, side)) / SHIP;
+  d = vec3(dot(d, uNose), dot(d, uUp), dot(d, side)) / SHIP;
+  float px = uShip.z / (FOCAL * uRes.y * SHIP);
+
+  float solid = 1000.0;  // distance to the hull, if the ray hits it
+  vec3 squash = vec3(1.0, 2.2, 1.0);
+  vec3 near = o * squash, way = d * squash;
+  near -= way * dot(near, way) / dot(way, way);
+  if (dot(near, near) < 1.6) {
+    vec3 hit = vec3(1000.0, 0.0, 0.0), normal = vec3(0.0, 1.0, 0.0), n;
+    float part = 0.0, back = -1000.0, gap = 1000.0;
+    for (int i = 0; i < 8; i++) {
+      vec4 a = vec4(0.98, 0.035, 0.00, -0.05), b = vec4(-0.30, 0.19, 0.15, -0.09); // nose
+      vec2 mid = vec2(0.0);
+      float lean = 0.55;
+      if (i == 1) { a = vec4(0.42, 0.03, 0.075, 0.03); b = vec4(-0.38, 0.13, 0.23, 0.08); }                // canopy
+      if (i == 2) { a = vec4(0.06, 0.25, 0.09, -0.07); b = vec4(-0.88, 0.40, 0.12, -0.04); lean = 0.9; }   // tail
+      if (i == 3) { a = vec4(-0.20, 0.48, 0.03, -0.02); b = vec4(-0.80, 0.70, 0.05, 0.00); lean = 0.3; }   // wings
+      if (i > 3) {
+        float hand = mod(float(i), 2.0) < 0.5 ? 1.0 : -1.0;
+        if (i < 6) { a = vec4(0.36, 0.025, 0.01, -0.04); b = vec4(-0.76, 0.10, 0.09, -0.05); mid = vec2(0.60, 0.74) * hand; lean = 0.4; } // pods
+        else { a = vec4(-0.38, 0.012, 0.11, 0.06); b = vec4(-0.96, 0.016, 0.31, 0.10); mid = vec2(0.30, 0.42) * hand; lean = 0.0; }      // fins
+      }
+      vec3 test = hullPart(o, d, a, b, mid, lean, n);
+      gap = min(gap, test.x - test.y);  // how narrowly the ray misses
+      if (test.x < test.y && test.x > 0.0) {
+        back = max(back, test.y);
+        if (test.x < hit.x) { hit = test; part = float(i); normal = n; }
+      }
+    }
+    if (hit.x > 999.0) {
+      col = neon(col, (uLight > 0.5 ? 0.15 : 0.30) * exp(-max(gap, 0.0) * length(d) * 16.0) * seen);  // bloom around the hull
+    } else {
+      solid = hit.x;
+      vec3 p = o + d * hit.x;
+      float z = abs(p.z);
+      float top = step(0.7, normal.y);
+      float flank = step(0.6, abs(normal.z));
+      float cover = clamp((back - hit.x) * length(d) / (px * 2.5), 0.0, 1.0);
+
+      float tone = clamp(0.28 + 0.55 * normal.y + 0.18 * normal.x + 0.12 * normal.z, 0.0, 1.0);
+      tone *= 0.85 + 0.15 * hash(floor(vec2(p.x * 9.0, z * 9.0)) + part);  // plates
+      if (part > 0.5 && part < 1.5) tone *= 0.45;                          // dark glass
+      vec3 shell = uLight > 0.5 ? mix(vec3(0.13, 0.25, 0.35), vec3(0.40, 0.55, 0.67), tone)
+                                : vec3(0.005) + uGridAccent * 0.15 * tone * tone;
+
+      float line = 0.55 * stripe(hit.z, 0.003, px);  // glowing edges everywhere
+      if (part < 0.5) {
+        // Long line down each side of the nose, with one step in it
+        float at = 0.005 + 0.045 * (1.0 - smoothstep(0.28, 0.34, p.x)) + 0.03 * (0.98 - p.x);
+        float pulse = p.x - uPulse;
+        line += flank * stripe(abs(p.y - at + 0.02), 0.006, px) * (0.8 + 0.9 * exp(-pulse * pulse * 30.0));
+        line += 1.1 * smoothstep(0.90, 0.97, p.x);
+      } else if (part < 1.5) {
+        line += 0.55 * stripe(hit.z, 0.003, px);
+      } else if (part < 2.5) {
+        // Swept lines on the back, a round light on each side, engine glow
+        line += top * 0.9 * stripe(abs(z - 0.17 - 0.22 * (-0.35 - p.x)), 0.006, px) * step(p.x, -0.35);
+        line += (1.0 - top) * 0.9 * stripe(abs(length(p.xy - vec2(-0.08, 0.01)) - 0.042), 0.006, px) * step(0.0, normal.y);
+        line += 1.0 * step(normal.x, -0.7);
+      } else if (part < 3.5) {
+        line += 0.6 * stripe(hit.z, 0.004, px);
+      } else if (part < 5.5) {
+        line += top * 0.8 * stripe(abs(z - 0.645 - 0.125 * (0.0 - p.x)), 0.006, px) * step(p.x, 0.12);
+        line += 1.2 * smoothstep(0.27, 0.35, p.x) + step(normal.x, -0.7);
+      } else {
+        line += 0.8 * stripe(hit.z, 0.005, px);
+      }
+      // In daylight the dark hull has to show, also in the floor
+      if (uLight > 0.5) line *= 0.32;
+      else shell = mix(shell, col, mirrored);
+      col = mix(col, neon(shell, line * seen), cover);
+    }
+  }
+
+  // Engines: short flames behind the tail and the pods
+  for (int i = 0; i < 4; i++) {
+    float hand = mod(float(i), 2.0) < 0.5 ? 1.0 : -1.0;
+    vec3 jet = i < 2 ? vec3(-0.88, 0.04, 0.24 * hand) : vec3(-0.76, 0.02, 0.74 * hand);
+    float t = dot(jet.yz - o.yz, d.yz) / max(dot(d.yz, d.yz), 0.000001);
+    float along = jet.x - (o.x + d.x * t);
+    if (t < 0.0 || t > solid || along < -0.05) continue;
+    float away = length(o.yz + d.yz * t - jet.yz);
+    float fade = exp(-max(along, 0.0) * 6.0) * smoothstep(-0.05, 0.02, along);
+    col = neon(col, (0.75 * exp(-away * 55.0) + 0.22 * exp(-away * 16.0)) * fade * seen);
+  }
+  return col;
+}
+
+// The wall of light the ship pulls along its path, lit like the one behind the
+// light cycle. It stands on the ship's back, so it tilts as the ship banks.
+// p = place on the screen, from the middle of the horizon, in screen heights.
+vec3 shipTrace(vec3 col, vec2 p, float seen) {
+  if (p.x < uTraceBox.x || p.x > uTraceBox.z || p.y < uTraceBox.y || p.y > uTraceBox.w) return col;
+  float px = 1.0 / uRes.y;
+  for (int i = 0; i < 9; i++) {
+    vec2 along = uTrace[i + 1].xy - uTrace[i].xy;
+    vec2 from = p - uTrace[i].xy;
+    vec2 up = 0.5 * (uTraceUp[i] + uTraceUp[i + 1]);
+    float t = 0.0, v = 0.0;
+    // t = how far along this piece, v = how far up the wall. The wall twists,
+    // so the second round uses the up direction found by the first.
+    for (int k = 0; k < 2; k++) {
+      float area = along.x * up.y - along.y * up.x;
+      if (abs(area) < 0.00000001) area = 0.00000001;
+      t = (from.x * up.y - from.y * up.x) / area;
+      v = (along.x * from.y - along.y * from.x) / area;
+      up = mix(uTraceUp[i], uTraceUp[i + 1], clamp(t, 0.0, 1.0));
+    }
+    if (t < 0.0 || t >= 1.0) continue;
+    float soft = px / max(length(up), px);
+    float inside = smoothstep(-soft, soft, v) * (1.0 - smoothstep(1.0 - soft, 1.0 + soft, v));
+    float fade = pow(1.0 - mix(uTrace[i].z, uTrace[i + 1].z, t), 1.6);
+    float edge = exp(-abs(1.0 - v) * 5.0);
+    col = shine(col, inside * fade * seen * (uGridAccent * 0.45 + uGridHighlight * edge * 0.8));
+  }
+  return col;
+}
+
+// The sky with the ship in it; the city is drawn over both. e = height above
+// the horizon. mirrored = 1 is the sky as the floor reflects it.
+vec3 skyWithShip(vec3 col, float x, float e, float mirrored) {
+  if (uShip.w < 0.5) return col;
+  float drop = mirrored * 2.0 * CAM * FOCAL / uShip.z;
+  vec2 p = vec2(x, e - drop);
+
+  // Nothing to do away from the ship and its light wall
+  float unit = FOCAL / uShip.z;
+  bool atShip = length(p - vec2(uShip.x, uShip.y - CAM) * unit) < 1.7 * SHIP * unit;
+  bool atWall = p.x > uTraceBox.x - 0.01 && p.x < uTraceBox.z + 0.01 && p.y > uTraceBox.y - 0.01 && p.y < uTraceBox.w + 0.01;
+  if (!atShip && !atWall) return col;
+
+  // The fog around the city: thickest at the horizon. It blurs the ship (five
+  // soft samples) and lets less of it through.
+  float fog = exp(-max(p.y, 0.0) / clamp(uRes.x / uRes.y, 0.35, 1.0) * 12.0);
+  float blur = 0.0002 + 0.0005 * fog;
+  vec3 ship = vec3(0.0);
+  for (int i = 0; i < 5; i++) {
+    vec2 off = i == 0 ? vec2(0.0) : i == 1 ? vec2(1.0, 0.4) : i == 2 ? vec2(-0.4, 1.0) : i == 3 ? vec2(-1.0, -0.4) : vec2(0.4, -1.0);
+    off *= blur;
+    vec3 one = shipTrace(col, p + off, 1.0);
+    float height = e + off.y;
+    one = spaceship(one, vec2(x + off.x, mirrored > 0.5 ? -height : height) / FOCAL, mirrored, 1.0);
+    ship += one * (i == 0 ? 0.28 : 0.18);
+  }
+  return mix(col, ship, uShipClear * (1.0 - 0.75 * fog));
+}
+
 void main() {
   float x = (gl_FragCoord.x - 0.5 * uRes.x) / uRes.y;
   float e = gl_FragCoord.y / uRes.y - HORIZON;
   vec3 col;
 
   if (e > 0.0) {
-    col = city(sky(x, e), x, e, 1.0);
+    col = city(skyWithShip(sky(x, e), x, e, 0.0), x, e, 1.0);
   } else {
     // Real projection: distance is one over the drop below the horizon.
     float d = max(-e, 0.0005);
@@ -328,7 +541,7 @@ void main() {
     // Glass: more mirror-like at grazing angles; panels differ very slightly.
     float mirror = 0.04 + 0.96 * pow(1.0 - d / sqrt(d * d + FOCAL * FOCAL), 4.0);
     float panel = mix(hash(floor(world)), 0.5, smoothstep(0.05, 0.3, px.y));
-    vec3 reflection = city(sky(x, d * 0.3), x, d, 0.75 * exp(-d * 14.0));
+    vec3 reflection = city(skyWithShip(sky(x, d * 0.3), x, d, 1.0), x, d, 0.75 * exp(-d * 14.0));
     col = uLight > 0.5 ? mix(vec3(0.935, 0.955, 0.97) + 0.02 * panel, reflection, mirror)
                        : reflection * mirror * (0.7 + 0.6 * panel);
     col = shine(col, (gridLine(q.x, px.x) + gridLine(q.y, px.y)) * haze * (1.0 + pointerGlow * 1.8));
@@ -336,6 +549,7 @@ void main() {
     // Light cycle: its wall, and the light that spills onto the floor
     vec2 ray = vec2(x, -d) / FOCAL;
     vec2 here = vec2(world.x, z);
+
     float spill = 0.0;
     for (int i = 0; i < 7; i++) {
       vec3 a = uTrail[i], b = uTrail[i + 1];
@@ -381,7 +595,9 @@ function readGridPalette() {
   return {
     accent: read('--grid-accent'),
     highlight: read('--grid-highlight'),
-    dayGlow: read('--grid-day-glow')
+    dayGlow: read('--grid-day-glow'),
+    ship: read('--ship'),
+    shipClear: parseFloat(styles.getPropertyValue('--ship-clear')) || 0.6
   };
 }
 
@@ -433,6 +649,15 @@ function initTronGrid() {
       cam: gl.getUniformLocation(program, 'uCam'),
       trail: gl.getUniformLocation(program, 'uTrail'),
       dir: gl.getUniformLocation(program, 'uDir'),
+      ship: gl.getUniformLocation(program, 'uShip'),
+      nose: gl.getUniformLocation(program, 'uNose'),
+      up: gl.getUniformLocation(program, 'uUp'),
+      pulse: gl.getUniformLocation(program, 'uPulse'),
+      trace: gl.getUniformLocation(program, 'uTrace'),
+      traceUp: gl.getUniformLocation(program, 'uTraceUp'),
+      traceBox: gl.getUniformLocation(program, 'uTraceBox'),
+      shipClear: gl.getUniformLocation(program, 'uShipClear'),
+      shipColor: gl.getUniformLocation(program, 'uShipColor'),
       light: gl.getUniformLocation(program, 'uLight'),
       pointer: gl.getUniformLocation(program, 'uPointer'),
       pointerStrength: gl.getUniformLocation(program, 'uPointerStrength'),
@@ -520,6 +745,109 @@ function initTronGrid() {
     for (; i < trail.length; i++) trail[i] = trail[i - 3];
   }
 
+  // The spaceship flies wide arcs: in from one side, out towards the city, round
+  // and back past us on the other side. Every pass is a little different.
+  var SHIP_SPEED = 2.2, SHIP_TRACE = 34, SHIP_WALL = 2; // cells per second, cells, cells
+  var ship = null;
+  var trace = new Float32Array(10 * 3), traceUp = new Float32Array(10 * 2); // see uTrace, uTraceUp
+
+  // Half the sky's visible width at distance z
+  function shipEdge(z) { return 0.5 * canvas.width / canvas.height * z / 0.9; }
+
+  function newShip() {
+    // The skyline is smaller on narrow screens, so the ship is too
+    var size = Math.max(0.6, Math.min(1, canvas.width / canvas.height));
+    var near = (95 + Math.random() * 12) / size;
+    var reach = shipEdge(near) + SHIP_TRACE + 6; // far enough for the light trace to leave too
+    var first = !ship;
+    ship = {
+      dir: first ? 1 : -ship.dir,
+      near: near,
+      reach: reach,
+      depth: reach * (0.36 + Math.random() * 0.1),
+      weave: reach * (Math.random() - 0.5) * 0.06,
+      height: 1.45 + near * (0.085 + Math.random() * 0.025),
+      climb: Math.random() * 5 - 2.5,
+      age: 0,
+      at: 0
+    };
+    if (first) {
+      // The first flight starts just left of the main tower (see city) and soon
+      // passes behind it, which shows how far away the ship is
+      var start = 0.14 * Math.max(0.35, Math.min(1, canvas.width / canvas.height));
+      for (var q = shipPath(0); ship.at < 0.9 && 0.9 * q[0] / q[2] < start; q = shipPath(ship.at)) ship.at += 0.002;
+      return;
+    }
+    // Skip the part of the arc before it reaches the edge of the screen
+    for (var p = shipPath(0); ship.at < 0.5 && Math.abs(p[0]) > shipEdge(p[2]) + 5; p = shipPath(ship.at)) ship.at += 0.002;
+  }
+
+  // Place on the arc: t = 0 is the start, 1 the end
+  function shipPath(t) {
+    return [
+      ship.dir * ship.reach * (2 * t - 1),
+      ship.height + ship.climb * Math.sin((t - 0.5) * Math.PI),
+      ship.near + ship.depth * 4 * t * (1 - t) + ship.weave * Math.sin(t * Math.PI * 2)
+    ];
+  }
+
+  function shipLength(v) { return Math.hypot(v[0], v[1], v[2]); }
+
+  function flyShip(dt) {
+    if (!ship || ship.at >= 1) newShip();
+    ship.age += dt;
+    // Same speed all the way, however the arc bends
+    var a = shipPath(ship.at - 0.001), b = shipPath(ship.at + 0.001);
+    ship.at += SHIP_SPEED * dt * 0.002 / shipLength([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+  }
+
+  // How the ship lies at a place on the arc. The nose follows the path, and like
+  // an aircraft the ship leans into its turns.
+  function shipPose(t) {
+    var step = 0.02;
+    var a = shipPath(t - step), p = shipPath(t), b = shipPath(t + step);
+    var way = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    var length = shipLength(way);
+    var nose = way.map(function (v) { return v / length; });
+    var bend = [0, 1, 2].map(function (i) { return (a[i] - 2 * p[i] + b[i]) * 4 / (length * length); });
+    var lean = Math.min(120, 1.1 / (shipLength(bend) || 1));
+    var up = [bend[0] * lean, 1 + bend[1] * lean, bend[2] * lean];
+    var along = up[0] * nose[0] + up[1] * nose[1] + up[2] * nose[2];
+    up = up.map(function (v, i) { return v - along * nose[i]; });
+    var size = shipLength(up);
+    up = up.map(function (v) { return v / size; });
+    return { at: p, nose: nose, up: up, cell: 2 * step / length }; // cell = how much of the arc one cell is
+  }
+
+  function drawShip() {
+    var pose = shipPose(ship.at);
+    gl.uniform4f(uniforms.ship, pose.at[0], pose.at[1], pose.at[2], 1);
+    gl.uniform3fv(uniforms.nose, pose.nose);
+    gl.uniform3fv(uniforms.up, pose.up);
+
+    // The light wall: where the ship was, from its tail backwards, standing the
+    // way the ship was leaning there
+    var box = [9, 9, -9, -9];
+    function place(q, up, height) {
+      var far = q[2] + up[2] * height;
+      var x = 0.9 * (q[0] + up[0] * height) / far, y = 0.9 * (q[1] + up[1] * height - 1.45) / far;
+      box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+      return [x, y];
+    }
+    for (var i = 0; i < 10; i++) {
+      var old = shipPose(ship.at - pose.cell * (3 + SHIP_TRACE * i / 9));
+      var foot = place(old.at, old.up, -0.3), top = place(old.at, old.up, SHIP_WALL - 0.3);
+      trace.set([foot[0], foot[1], i / 9], i * 3);
+      traceUp.set([top[0] - foot[0], top[1] - foot[1]], i * 2);
+    }
+    gl.uniform3fv(uniforms.trace, trace);
+    gl.uniform2fv(uniforms.traceUp, traceUp);
+    gl.uniform4f(uniforms.traceBox, box[0] - 0.005, box[1] - 0.005, box[2] + 0.005, box[3] + 0.005);
+    gl.uniform1f(uniforms.pulse, 1.2 - ship.age * 0.5 % 2.4);
+    gl.uniform3fv(uniforms.shipColor, palette.ship);
+    gl.uniform1f(uniforms.shipClear, palette.shipClear);
+  }
+
   function draw(dt) {
     cam += dt * CAMERA_SPEED;
     if (!calm && !reduced) {
@@ -527,6 +855,7 @@ function initTronGrid() {
       driveCycle(dt * CYCLE_SPEED);
       steer(dt);
       updateTrail();
+      flyShip(dt);
     }
     if (!reduced) {
       var pointerEase = 1 - Math.exp(-dt * 12);
@@ -541,6 +870,7 @@ function initTronGrid() {
     gl.uniform1f(uniforms.cam, cam % 512);
     gl.uniform3fv(uniforms.trail, trail);
     gl.uniform2f(uniforms.dir, facing[0], facing[1]);
+    if (ship) drawShip();
     gl.uniform2f(uniforms.pointer, pointer.x, pointer.y);
     gl.uniform1f(uniforms.pointerStrength, pointer.strength);
     gl.uniform3fv(uniforms.gridAccent, palette.accent);

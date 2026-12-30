@@ -41,6 +41,8 @@
   --grid-accent: #29bdff;
   --grid-highlight: #ccf5ff;
   --grid-day-glow: #0ab3ed;
+  --ship: #1fc0f0;
+  --ship-clear: 0.9;
   --font-head: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --max: 1440px;
@@ -87,6 +89,8 @@ html.dark {
   --grid-accent: #29bdff;
   --grid-highlight: #ccf5ff;
   --grid-day-glow: #0ab3ed;
+  --ship: #6fd3ff;
+  --ship-clear: 0.6;
 }
 
 html.fire-devil {
@@ -132,6 +136,8 @@ html.fire-devil {
   --grid-accent: #ff4d00;
   --grid-highlight: #ffd166;
   --grid-day-glow: #ff8c42;
+  --ship: #ffe29a;
+  --ship-clear: 0.78;
 }
 
 * { box-sizing: border-box; }
