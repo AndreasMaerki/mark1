@@ -45,9 +45,27 @@ function openThemeMenu(switcher) {
 
 function chooseTheme(switcher, theme) {
   if (THEMES.indexOf(theme) === -1) return;
-  applyTheme(theme);
-  try { localStorage.setItem('theme', theme); } catch (e) {}
-  closeThemeMenu(switcher, true);
+  var toggle = switcher.querySelector('.theme-toggle');
+  var update = function () {
+    applyTheme(theme);
+    try { localStorage.setItem('theme', theme); } catch (e) {}
+    closeThemeMenu(switcher, true);
+  };
+  if (!toggle || !document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    update();
+    return;
+  }
+  var rect = toggle.getBoundingClientRect();
+  var x = rect.left + rect.width / 2;
+  var y = rect.top + rect.height / 2;
+  var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  var transition = document.startViewTransition(update);
+  transition.ready.then(function () {
+    document.documentElement.animate(
+      { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
+      { duration: 450, easing: 'ease-out', pseudoElement: '::view-transition-new(root)' }
+    );
+  }).catch(function () {});
 }
 
 function initThemeSwitcher() {
@@ -126,6 +144,8 @@ uniform vec3 uTrail[8]; // light cycle path, newest first: x, distance from
                         // camera, cells behind the cycle. All zero = no cycle.
 uniform float uLight;  // 1 = light mode
 uniform vec2 uDir;     // way the light cycle faces: x, away from camera
+uniform vec2 uPointer; // pointer position in screen UV, origin bottom-left
+uniform float uPointerStrength;
 uniform vec3 uGridAccent;
 uniform vec3 uGridHighlight;
 uniform vec3 uGridDayGlow;
@@ -300,6 +320,9 @@ void main() {
     vec2 world = vec2(x * z / FOCAL, z + uCam);
     vec2 px = vec2(z / FOCAL, z * z / (CAM * FOCAL)) / uRes.y;
     vec2 q = abs(fract(world - 0.5) - 0.5);
+    vec2 pointerDelta = (gl_FragCoord.xy - uPointer * uRes) / uRes.y;
+    float pointerDistance = length(pointerDelta);
+    float pointerGlow = exp(-pointerDistance * pointerDistance * 18.0) * uPointerStrength;
     float haze = exp(-z * z * 0.005);
 
     // Glass: more mirror-like at grazing angles; panels differ very slightly.
@@ -308,7 +331,7 @@ void main() {
     vec3 reflection = city(sky(x, d * 0.3), x, d, 0.75 * exp(-d * 14.0));
     col = uLight > 0.5 ? mix(vec3(0.935, 0.955, 0.97) + 0.02 * panel, reflection, mirror)
                        : reflection * mirror * (0.7 + 0.6 * panel);
-    col = shine(col, (gridLine(q.x, px.x) + gridLine(q.y, px.y)) * haze);
+    col = shine(col, (gridLine(q.x, px.x) + gridLine(q.y, px.y)) * haze * (1.0 + pointerGlow * 1.8));
 
     // Light cycle: its wall, and the light that spills onto the floor
     vec2 ray = vec2(x, -d) / FOCAL;
@@ -411,6 +434,8 @@ function initTronGrid() {
       trail: gl.getUniformLocation(program, 'uTrail'),
       dir: gl.getUniformLocation(program, 'uDir'),
       light: gl.getUniformLocation(program, 'uLight'),
+      pointer: gl.getUniformLocation(program, 'uPointer'),
+      pointerStrength: gl.getUniformLocation(program, 'uPointerStrength'),
       gridAccent: gl.getUniformLocation(program, 'uGridAccent'),
       gridHighlight: gl.getUniformLocation(program, 'uGridHighlight'),
       gridDayGlow: gl.getUniformLocation(program, 'uGridDayGlow')
@@ -421,6 +446,7 @@ function initTronGrid() {
   var raf = 0, last = 0, cam = 0;
   var trail = new Float32Array(8 * 3); // see uTrail
   var facing = [0, 0]; // see uDir
+  var pointer = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5, strength: 0, targetStrength: 0 };
 
   // The light cycle drives along grid lines: x is the column, y the row.
   // corners holds the turns behind it, newest first.
@@ -502,11 +528,21 @@ function initTronGrid() {
       steer(dt);
       updateTrail();
     }
+    if (!reduced) {
+      var pointerEase = 1 - Math.exp(-dt * 12);
+      pointer.x += (pointer.targetX - pointer.x) * pointerEase;
+      pointer.y += (pointer.targetY - pointer.y) * pointerEase;
+      pointer.strength += (pointer.targetStrength - pointer.strength) * pointerEase;
+    } else {
+      pointer.strength = 0;
+    }
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(uniforms.res, canvas.width, canvas.height);
     gl.uniform1f(uniforms.cam, cam % 512);
     gl.uniform3fv(uniforms.trail, trail);
     gl.uniform2f(uniforms.dir, facing[0], facing[1]);
+    gl.uniform2f(uniforms.pointer, pointer.x, pointer.y);
+    gl.uniform1f(uniforms.pointerStrength, pointer.strength);
     gl.uniform3fv(uniforms.gridAccent, palette.accent);
     gl.uniform3fv(uniforms.gridHighlight, palette.highlight);
     gl.uniform3fv(uniforms.gridDayGlow, palette.dayGlow);
@@ -530,6 +566,17 @@ function initTronGrid() {
     draw(0);
     if (!reduced) { last = performance.now(); raf = requestAnimationFrame(loop); }
   }
+
+  function movePointer(e) {
+    if (reduced || e.pointerType === 'touch') return;
+    pointer.targetX = e.clientX / window.innerWidth;
+    pointer.targetY = 1 - e.clientY / window.innerHeight;
+    pointer.targetStrength = 1;
+  }
+  function hidePointer() { pointer.targetStrength = 0; }
+  window.addEventListener('pointermove', movePointer, { passive: true });
+  document.addEventListener('mouseleave', hidePointer);
+  window.addEventListener('blur', hidePointer);
 
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); cancelAnimationFrame(raf); });
   canvas.addEventListener('webglcontextrestored', function () { uniforms = setup(); if (uniforms) sync(); });
