@@ -17,6 +17,9 @@ uniform vec3 uTrail[8]; // light cycle path, newest first: x, distance from
                         // camera, cells behind the cycle. All zero = no cycle.
 uniform float uLight;  // 1 = light mode
 uniform vec2 uDir;     // way the light cycle faces: x, away from camera
+uniform vec3 uGridAccent;
+uniform vec3 uGridHighlight;
+uniform vec3 uGridDayGlow;
 
 const float HORIZON = 0.58;  // from the bottom, in screen heights
 const float CAM = 1.45;      // camera height, in cells
@@ -24,15 +27,11 @@ const float FOCAL = 0.9;
 const float TRAIL = 7.0;     // light wall length, in cells
 const float BIKE = 0.68;     // light cycle size
 const float WALL = 0.11;     // light wall height, in cells
-const vec3 CYAN = vec3(0.16, 0.74, 1.0);
-const vec3 HOT = vec3(0.80, 0.96, 1.0);
-
-const vec3 DAY_GLOW = vec3(0.04, 0.70, 0.93);  // light mode: colour of all lights
 
 // Adds a light to the picture. On white that would be invisible, so in light
 // mode it tints towards a bright cyan instead.
 vec3 shine(vec3 col, vec3 light) {
-  return uLight > 0.5 ? mix(col, DAY_GLOW, clamp(light.b * 1.15, 0.0, 1.0)) : col + light;
+  return uLight > 0.5 ? mix(col, uGridDayGlow, clamp(light.b * 1.15, 0.0, 1.0)) : col + light;
 }
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -43,7 +42,7 @@ vec3 sky(float x, float e) {
   float spread = mix(0.4, 1.0, exp(-x * x * 2.5));
   float band = 0.22 * exp(-e * 32.0) + 0.06 * exp(-e * 8.0);
   float source = 0.42 * exp(-x * x * 7.0 - e * 50.0);
-  return CYAN * band * spread + HOT * source * 0.6;
+  return uGridAccent * band * spread + uGridHighlight * source * 0.6;
 }
 
 // Distant skyline right of centre, between the headline and the portrait: one
@@ -54,7 +53,7 @@ vec3 city(vec3 col, float x, float e, float solid) {
   float cx = x / size - 0.25;  // from the main tower, in skyline units
   float up = e / size;
   float pixel = 1.0 / (uRes.y * size);
-  col = shine(col, CYAN * (0.4 * exp(-abs(cx) * 700.0) + 0.05 * exp(-abs(cx) * 50.0)) * exp(-e * 3.5) * solid);
+  col = shine(col, uGridAccent * (0.4 * exp(-abs(cx) * 700.0) + 0.05 * exp(-abs(cx) * 50.0)) * exp(-e * 3.5) * solid);
   float fog = exp(-up * 30.0);
 
   for (int i = 0; i < 3; i++) {
@@ -74,8 +73,8 @@ vec3 city(vec3 col, float x, float e, float solid) {
     float roof = exp(-abs(up - top) * 900.0);
     float strip = step(0.72, r) * exp(-abs(fract(u) - 0.5) / n * 1600.0) * smoothstep(0.0, 0.02, up);
     vec3 wall = uLight > 0.5 ? mix(vec3(0.80, 0.87, 0.92) - layer * vec3(0.10, 0.075, 0.055), vec3(1.0), 0.75 * fog)
-                             : CYAN * ((0.10 - layer * 0.035) + 0.16 * fog);
-    vec3 block = shine(wall, HOT * cluster * (0.20 * roof + 0.28 * strip) * solid);
+                             : uGridAccent * ((0.10 - layer * 0.035) + 0.16 * fog);
+    vec3 block = shine(wall, uGridHighlight * cluster * (0.20 * roof + 0.28 * strip) * solid);
     col = mix(col, block, body * solid);
   }
 
@@ -83,8 +82,8 @@ vec3 city(vec3 col, float x, float e, float solid) {
   float halfWidth = up < 0.075 ? 0.017 : up < 0.115 ? 0.011 : up < 0.14 ? 0.0055 : 0.0009;
   float body = (1.0 - smoothstep(-pixel, pixel, abs(cx) - halfWidth)) * step(up, 0.185);
   float rim = exp(-abs(abs(cx) - halfWidth) * 1500.0) + 0.7 * exp(-abs(cx) * 1500.0);
-  vec3 shaft = uLight > 0.5 ? mix(vec3(0.50, 0.63, 0.73), vec3(1.0), 0.7 * fog) : CYAN * (0.02 + 0.14 * fog);
-  vec3 tower = shine(shaft, HOT * 0.42 * rim * (1.0 - 0.7 * fog));
+  vec3 shaft = uLight > 0.5 ? mix(vec3(0.50, 0.63, 0.73), vec3(1.0), 0.7 * fog) : uGridAccent * (0.02 + 0.14 * fog);
+  vec3 tower = shine(shaft, uGridHighlight * 0.42 * rim * (1.0 - 0.7 * fog));
   return mix(col, tower, body * solid);
 }
 
@@ -96,7 +95,7 @@ vec3 gridLine(float q, float px) {
   float core = (1.0 - smoothstep(ww - px * 0.5, ww + px * 0.5, q)) * w / ww;
   float halo = 0.20 * exp(-q * 34.0) + 0.025 * exp(-q * 7.0);
   float far = smoothstep(0.12, 0.45, px);
-  return HOT * mix(core, 2.0 * w, far) * 0.6 + CYAN * mix(halo, 0.019, far);
+  return uGridHighlight * mix(core, 2.0 * w, far) * 0.6 + uGridAccent * mix(halo, 0.019, far);
 }
 
 // One straight piece of the cycle's standing wall of light, from a to b, seen
@@ -124,7 +123,7 @@ vec3 lightWall(vec3 a, vec3 b, vec2 ray, float mirror) {
   float fade = pow(max(1.0 - age / TRAIL, 0.0), 1.6);
   float edge = exp(-abs(up - WALL) * 45.0);
   float seen = h > 0.0 ? 1.0 : (0.2 + mirror) * exp(-up * 4.0);
-  return inside * fade * seen * (CYAN * 0.45 + HOT * edge * 0.8);
+  return inside * fade * seen * (uGridAccent * 0.45 + uGridHighlight * edge * 0.8);
 }
 
 // Where the ray meets the upright plane through the cycle that runs along dir.
@@ -156,7 +155,7 @@ vec3 lightCycle(vec3 col, vec2 ray, float mirror) {
     float body = 1.0 - smoothstep(0.06 - px, 0.06 + px, q);
     float tyre = exp(-abs(hit.x) * 90.0) * (1.0 - smoothstep(0.2, 0.22, up));
     float rim = 0.35 * exp(-abs(q - 0.06) * 110.0);
-    col = shine(mix(col, black, body * show * step(0.0, hit.y)), HOT * (tyre + rim) * show * seen);
+    col = shine(mix(col, black, body * show * step(0.0, hit.y)), uGridHighlight * (tyre + rim) * show * seen);
   }
 
   hit = bikePlane(uDir, ray);
@@ -172,8 +171,8 @@ vec3 lightCycle(vec3 col, vec2 ray, float mirror) {
     float body = max(hull, 1.0 - smoothstep(0.115 - px, 0.115 + px, wheel));
     float ring = exp(-abs(wheel - 0.085) * 75.0) + 0.14 * exp(-abs(wheel - 0.085) * 16.0);
     float line = 0.6 * exp(-abs(up - roof) * 100.0) * (1.0 - smoothstep(0.2, 0.34, abs(hit.x)));
-    vec3 shell = black + CYAN * 0.05 * smoothstep(0.08, 0.27, up);
-    col = shine(mix(col, shell, body * show * step(0.0, hit.y)), HOT * (ring * 1.4 + line) * show * seen);
+    vec3 shell = black + uGridAccent * 0.05 * smoothstep(0.08, 0.27, up);
+    col = shine(mix(col, shell, body * show * step(0.0, hit.y)), uGridHighlight * (ring * 1.4 + line) * show * seen);
   }
   return col;
 }
@@ -217,7 +216,7 @@ void main() {
       float power = pow(max(1.0 - mix(a.z, b.z, t) / TRAIL, 0.0), 1.6);
       spill = max(spill, power / (1.0 + 14.0 * dot(away, away)));
     }
-    col = shine(col, CYAN * 0.22 * spill);
+    col = shine(col, uGridAccent * 0.22 * spill);
     col = lightCycle(col, ray, mirror);
   }
 
@@ -229,6 +228,30 @@ void main() {
     gl_FragColor = vec4(col, max(col.r, max(col.g, col.b)));
   }
 }`;
+
+function readGridPalette() {
+  var styles = getComputedStyle(document.documentElement);
+
+  function read(name) {
+    var value = styles.getPropertyValue(name).trim();
+    var match = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!match) return [0, 0, 0];
+    var hex = match[1];
+    if (hex.length === 3) hex = hex.replace(/./g, function (c) { return c + c; });
+    var color = parseInt(hex, 16);
+    return [
+      ((color >> 16) & 255) / 255,
+      ((color >> 8) & 255) / 255,
+      (color & 255) / 255
+    ];
+  }
+
+  return {
+    accent: read('--grid-accent'),
+    highlight: read('--grid-highlight'),
+    dayGlow: read('--grid-day-glow')
+  };
+}
 
 function initTronGrid() {
   var root = document.documentElement;
@@ -251,6 +274,7 @@ function initTronGrid() {
     return;
   }
   document.body.appendChild(canvas);
+  var palette = readGridPalette();
 
   function setup() {
     var program = gl.createProgram();
@@ -277,7 +301,10 @@ function initTronGrid() {
       cam: gl.getUniformLocation(program, 'uCam'),
       trail: gl.getUniformLocation(program, 'uTrail'),
       dir: gl.getUniformLocation(program, 'uDir'),
-      light: gl.getUniformLocation(program, 'uLight')
+      light: gl.getUniformLocation(program, 'uLight'),
+      gridAccent: gl.getUniformLocation(program, 'uGridAccent'),
+      gridHighlight: gl.getUniformLocation(program, 'uGridHighlight'),
+      gridDayGlow: gl.getUniformLocation(program, 'uGridDayGlow')
     };
   }
 
@@ -371,6 +398,9 @@ function initTronGrid() {
     gl.uniform1f(uniforms.cam, cam % 512);
     gl.uniform3fv(uniforms.trail, trail);
     gl.uniform2f(uniforms.dir, facing[0], facing[1]);
+    gl.uniform3fv(uniforms.gridAccent, palette.accent);
+    gl.uniform3fv(uniforms.gridHighlight, palette.highlight);
+    gl.uniform3fv(uniforms.gridDayGlow, palette.dayGlow);
     gl.uniform1f(uniforms.light, root.classList.contains('dark') ? 0 : 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -387,6 +417,7 @@ function initTronGrid() {
     var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     var w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    palette = readGridPalette();
     draw(0);
     if (!reduced) { last = performance.now(); raf = requestAnimationFrame(loop); }
   }
